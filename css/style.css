@@ -1,0 +1,208 @@
+/* ============================================================================
+   TaskFlow Pro v3 — Темы оформления и стили интерфейса
+   ============================================================================ */
+
+:root,
+[data-theme="obsidian"] {
+  color-scheme: dark;
+  --bg-app: #040812;
+  --bg-sidebar: #0b1120;
+  --bg-card: #0f172a;
+  --bg-card-hover: #141f36;
+  --bg-elevated: #1e293b;
+  --bg-input: #070d1a;
+  --border-main: #1e293b;
+  --border-subtle: rgba(30, 41, 59, 0.72);
+  --text-main: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #64748b;
+  --accent: #10b981;
+  --accent-hover: #059669;
+  --accent-soft: rgba(16, 185, 129, 0.14);
+  --accent-border: rgba(16, 185, 129, 0.42);
+  --accent-text: #34d399;
+}
+
+[data-theme="nordic"] {
+  color-scheme: dark;
+  --bg-app: #0f141e;
+  --bg-sidebar: #161d2b;
+  --bg-card: #1b2434;
+  --bg-card-hover: #222d40;
+  --bg-elevated: #2a364c;
+  --bg-input: #121824;
+  --border-main: #2a3548;
+  --border-subtle: rgba(42, 53, 72, 0.75);
+  --text-main: #eef2f8;
+  --text-secondary: #c5d1e2;
+  --text-muted: #7b8ba5;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --accent-border: rgba(99, 102, 241, 0.45);
+  --accent-text: #818cf8;
+}
+
+[data-theme="espresso"] {
+  color-scheme: dark;
+  --bg-app: #14110f;
+  --bg-sidebar: #1c1714;
+  --bg-card: #241e1a;
+  --bg-card-hover: #2d2520;
+  --bg-elevated: #382e27;
+  --bg-input: #171310;
+  --border-main: #352c26;
+  --border-subtle: rgba(53, 44, 38, 0.78);
+  --text-main: #f5efe6;
+  --text-secondary: #d7cabd;
+  --text-muted: #8c7b6e;
+  --accent: #f59e0b;
+  --accent-hover: #d97706;
+  --accent-soft: rgba(245, 158, 11, 0.15);
+  --accent-border: rgba(245, 158, 11, 0.42);
+  --accent-text: #fbbf24;
+}
+
+[data-theme="rosepine"] {
+  color-scheme: dark;
+  --bg-app: #191724;
+  --bg-sidebar: #1f1d2e;
+  --bg-card: #26233a;
+  --bg-card-hover: #2e2a45;
+  --bg-elevated: #393552;
+  --bg-input: #1b1929;
+  --border-main: #393552;
+  --border-subtle: rgba(57, 53, 82, 0.8);
+  --text-main: #e0def4;
+  --text-secondary: #c4c0dc;
+  --text-muted: #908caa;
+  --accent: #c4a7e7;
+  --accent-hover: #a78bfa;
+  --accent-soft: rgba(196, 167, 231, 0.16);
+  --accent-border: rgba(196, 167, 231, 0.45);
+  --accent-text: #d8c2f3;
+}
+
+[data-theme="paper"] {
+  color-scheme: light;
+  --bg-app: #f7f6f3;
+  --bg-sidebar: #efede8;
+  --bg-card: #ffffff;
+  --bg-card-hover: #faf9f7;
+  --bg-elevated: #e7e5df;
+  --bg-input: #f2f1ed;
+  --border-main: #e2dfd8;
+  --border-subtle: rgba(226, 223, 216, 0.9);
+  --text-main: #1c1917;
+  --text-secondary: #44403c;
+  --text-muted: #78716c;
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-soft: rgba(5, 150, 105, 0.11);
+  --accent-border: rgba(5, 150, 105, 0.38);
+  --accent-text: #047857;
+}
+
+/* Семантические классы, управляемые темами */
+.tf-app { background-color: var(--bg-app); color: var(--text-main); }
+.tf-sidebar { background-color: var(--bg-sidebar); border-color: var(--border-main); }
+.tf-card { background-color: var(--bg-card); border-color: var(--border-main); }
+.tf-card-hover:hover { background-color: var(--bg-card-hover); }
+.tf-elevated { background-color: var(--bg-elevated); }
+.tf-input {
+  background-color: var(--bg-input);
+  border-color: var(--border-main);
+  color: var(--text-main);
+}
+.tf-input:focus { border-color: var(--accent); outline: none; }
+.tf-border { border-color: var(--border-main); }
+.tf-text { color: var(--text-main); }
+.tf-text-sec { color: var(--text-secondary); }
+.tf-text-muted { color: var(--text-muted); }
+
+.tf-btn-accent {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+.tf-btn-accent:hover { background-color: var(--accent-hover); }
+
+.tf-accent-pill {
+  background-color: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.tf-nav-active {
+  background-color: var(--bg-elevated);
+  color: var(--text-main) !important;
+  font-weight: 500;
+}
+
+.tf-nav-idle {
+  color: var(--text-secondary);
+}
+.tf-nav-idle:hover {
+  background-color: var(--bg-card-hover);
+  color: var(--text-main);
+}
+
+.tf-selected-row {
+  background-color: var(--bg-card-hover);
+  border-color: var(--accent-border) !important;
+}
+
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-main); border-radius: 9999px; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.task-row { animation: fadeIn 0.14s ease-out; }
+
+/* Кастомные чекбоксы приоритетов */
+.prio-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  border: 1.75px solid var(--text-muted);
+  background: var(--bg-input);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+.prio-checkbox:hover { transform: scale(1.06); }
+.prio-checkbox.prio-1 { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+.prio-checkbox.prio-2 { border-color: #f59e0b; background: rgba(245, 158, 11, 0.12); }
+.prio-checkbox.prio-3 { border-color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+.prio-checkbox:checked { background: var(--accent); border-color: var(--accent); }
+.prio-checkbox:checked::after {
+  content: '';
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+/* Канбан Drag & Drop подсветка */
+.kanban-col.drag-over {
+  border-color: var(--accent) !important;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.kanban-card.dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+}
