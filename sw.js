@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taskflow-pro-v4';
+const CACHE_NAME = 'taskflow-pro-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -32,15 +32,15 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.hostname.includes('supabase.co')) {
-    return;
-  }
+  if (url.hostname.includes('supabase.co')) return;
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
           return response;
         })
         .catch(() => caches.match(event.request))
@@ -60,9 +60,7 @@ self.addEventListener('notificationclick', (event) => {
           return;
         }
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow('./index.html');
-      }
+      if (self.clients.openWindow) return self.clients.openWindow('./index.html');
     })
   );
 });
@@ -70,11 +68,7 @@ self.addEventListener('notificationclick', (event) => {
 self.addEventListener('push', (event) => {
   if (!event.data) return;
   let payload = { title: 'TaskFlow Pro', body: 'Напоминание о задаче' };
-  try {
-    payload = event.data.json();
-  } catch {
-    payload.body = event.data.text();
-  }
+  try { payload = event.data.json(); } catch { payload.body = event.data.text(); }
   event.waitUntil(
     self.registration.showNotification(payload.title || 'TaskFlow Pro', {
       body: payload.body || '',

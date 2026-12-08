@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="theme-color" content="#0c1222" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,65 +16,154 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="tf-app h-screen overflow-hidden antialiased">
+<body class="tf-app overflow-hidden antialiased">
 
-  <!-- Стек всплывающих уведомлений -->
-  <div id="toast-stack" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Стек всплывающих уведомлений и Undo-тостов -->
+  <div id="toast-stack" class="fixed top-4 right-4 z-[80] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ЭКРАН ВХОДА -->
-  <div id="auth-screen" class="hidden h-screen flex items-center justify-center p-4 overflow-y-auto">
-    <form id="login-form" class="w-full max-w-sm tf-card border rounded-2xl p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center gap-3">
-        <img src="./icons/icon-192.png" alt="TaskFlow" class="w-11 h-11 rounded-xl shadow-md" />
+  <!-- ========================================================================
+       1. ЭКРАН АВТОРИЗАЦИИ / РЕГИСТРАЦИИ / ВОССТАНОВЛЕНИЯ ПАРОЛЯ
+       ======================================================================== -->
+  <div id="auth-screen" class="hidden h-full flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md tf-card border rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl animate-sheet">
+      <div class="flex items-center gap-3.5">
+        <img src="./icons/icon-192.png" alt="TaskFlow" class="w-12 h-12 rounded-2xl shadow-lg" />
         <div>
-          <h1 class="text-xl font-semibold tf-text tracking-tight">TaskFlow Pro</h1>
-          <p class="text-xs tf-text-muted">Вход в личный планировщик</p>
+          <h1 class="text-xl font-bold tf-text tracking-tight">TaskFlow Pro</h1>
+          <p class="text-xs tf-text-muted">Личная система продуктивности и порядка</p>
         </div>
       </div>
 
-      <div class="space-y-3">
-        <input id="email" type="email" required autocomplete="email" placeholder="Email"
-          class="w-full px-3.5 py-2.5 rounded-xl tf-input border text-sm" />
-        <input id="password" type="password" required autocomplete="current-password" placeholder="Пароль"
-          class="w-full px-3.5 py-2.5 rounded-xl tf-input border text-sm" />
+      <!-- Переключатель режимов: Вход / Регистрация -->
+      <div id="auth-tabs" class="grid grid-cols-2 p-1 rounded-xl tf-input border text-xs font-medium">
+        <button type="button" data-auth-tab="login" class="auth-tab-btn py-2 rounded-lg tf-elevated tf-text transition">
+          Вход
+        </button>
+        <button type="button" data-auth-tab="register" class="auth-tab-btn py-2 rounded-lg tf-text-muted transition">
+          Регистрация
+        </button>
       </div>
 
-      <p id="auth-error" class="text-xs text-rose-400 hidden"></p>
+      <!-- Форма Входа -->
+      <form id="login-form" class="space-y-3.5">
+        <div>
+          <label class="block text-xs tf-text-muted mb-1">Email</label>
+          <input id="login-email" type="email" required autocomplete="email" placeholder="you@example.com"
+            class="w-full px-3.5 py-2.5 rounded-xl tf-input border text-sm" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs tf-text-muted">Пароль</label>
+            <button type="button" id="forgot-pass-link" class="text-[11px] text-emerald-400 hover:underline">
+              Забыли пароль?
+            </button>
+          </div>
+          <div class="relative">
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••"
+              class="w-full px-3.5 py-2.5 pr-10 rounded-xl tf-input border text-sm" />
+            <button type="button" data-toggle-pass="login-password"
+              class="absolute right-3 top-1/2 -translate-y-1/2 tf-text-muted hover:tf-text">
+              <span data-icon="eye" data-icon-class="w-4 h-4"></span>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl tf-btn-accent font-medium text-sm transition">
+          Войти в аккаунт
+        </button>
+      </form>
 
-      <button type="submit"
-        class="w-full py-2.5 rounded-xl tf-btn-accent font-medium text-sm transition">
-        Войти
-      </button>
-    </form>
+      <!-- Форма Регистрации -->
+      <form id="register-form" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs tf-text-muted mb-1">Ваше имя (необязательно)</label>
+          <input id="reg-name" type="text" autocomplete="name" placeholder="Иван"
+            class="w-full px-3.5 py-2.5 rounded-xl tf-input border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs tf-text-muted mb-1">Email</label>
+          <input id="reg-email" type="email" required autocomplete="email" placeholder="you@example.com"
+            class="w-full px-3.5 py-2.5 rounded-xl tf-input border text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs tf-text-muted mb-1">Пароль (минимум 6 символов)</label>
+          <div class="relative">
+            <input id="reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Придумайте пароль"
+              class="w-full px-3.5 py-2.5 pr-10 rounded-xl tf-input border text-sm" />
+            <button type="button" data-toggle-pass="reg-password"
+              class="absolute right-3 top-1/2 -translate-y-1/2 tf-text-muted hover:tf-text">
+              <span data-icon="eye" data-icon-class="w-4 h-4"></span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs tf-text-muted mb-1">Повторите пароль</label>
+          <input id="reg-password2" type="password" required minlength="6" autocomplete="new-password" placeholder="Повторите пароль"
+            class="w-full px-3.5 py-2.5 rounded-xl tf-input border text-sm" />
+        </div>
+        <label class="flex items-center gap-2 text-xs tf-text-sec cursor-pointer pt-0.5">
+          <input id="reg-seed-demo" type="checkbox" checked class="w-4 h-4 accent-emerald-500 rounded" />
+          <span>Создать стартовые проекты и подсказки для быстрого старта</span>
+        </label>
+        <button type="submit" class="w-full py-2.5 rounded-xl tf-btn-accent font-medium text-sm transition">
+          Создать аккаунт
+        </button>
+      </form>
+
+      <!-- Форма Восстановления пароля -->
+      <form id="reset-form" class="hidden space-y-3.5">
+        <p class="text-xs tf-text-sec leading-relaxed">
+          Укажите email, привязанный к аккаунту — мы отправим ссылку для сброса пароля.
+        </p>
+        <div>
+          <label class="block text-xs tf-text-muted mb-1">Email</label>
+          <input id="reset-email" type="email" required placeholder="you@example.com"
+            class="w-full px-3.5 py-2.5 rounded-xl tf-input border text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl tf-btn-accent font-medium text-sm transition">
+          Отправить письмо
+        </button>
+        <button type="button" id="back-to-login-btn" class="w-full py-2 text-xs tf-text-muted hover:tf-text">
+          ← Вернуться ко входу
+        </button>
+      </form>
+
+      <div id="auth-message" class="hidden text-xs rounded-xl p-3 border"></div>
+    </div>
   </div>
 
-  <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
-  <div id="app-screen" class="hidden h-screen flex flex-col lg:flex-row relative">
+  <!-- ========================================================================
+       2. ОСНОВНОЕ ПРИЛОЖЕНИЕ
+       ======================================================================== -->
+  <div id="app-screen" class="hidden h-full flex flex-col lg:flex-row relative">
 
     <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/60 z-30 lg:hidden"></div>
 
-    <!-- 1. ЛЕВАЯ ПАНЕЛЬ НАВИГАЦИИ -->
+    <!-- ЛЕВАЯ ПАНЕЛЬ НАВИГАЦИИ -->
     <aside id="sidebar"
       class="tf-sidebar fixed lg:static inset-y-0 left-0 z-40 w-72 border-r flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
 
       <!-- Шапка сайдбара -->
       <div class="p-4 flex items-center justify-between border-b tf-border">
-        <div class="flex items-center gap-2.5">
-          <img src="./icons/icon-192.png" alt="Logo" class="w-8 h-8 rounded-lg shadow" />
-          <div>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="./icons/icon-192.png" alt="Logo" class="w-8 h-8 rounded-lg shadow shrink-0" />
+          <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <span class="font-bold text-sm tf-text tracking-tight">TaskFlow Pro</span>
-              <span id="net-badge" class="w-2 h-2 rounded-full bg-emerald-400 inline-block" title="Онлайн"></span>
+              <span class="font-bold text-sm tf-text tracking-tight truncate">TaskFlow Pro</span>
+              <span id="net-badge" class="w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0" title="Онлайн"></span>
             </div>
-            <p id="sync-status-text" class="text-[11px] tf-text-muted">Local-First • v4</p>
+            <p id="sync-status-text" class="text-[11px] tf-text-muted truncate">Синхронизировано</p>
           </div>
         </div>
-        <div class="flex items-center gap-1">
-          <button id="theme-modal-btn" title="Оформление и темы"
+        <div class="flex items-center gap-0.5 shrink-0">
+          <button id="cmd-open-btn" title="Быстрый поиск и команды (Ctrl+K)"
+            class="p-1.5 rounded-lg tf-text-muted hover:tf-text tf-card-hover transition">
+            <span data-icon="command" data-icon-class="w-4 h-4"></span>
+          </button>
+          <button id="theme-modal-btn" title="Темы оформления"
             class="p-1.5 rounded-lg tf-text-muted hover:tf-text tf-card-hover transition">
             <span data-icon="palette" data-icon-class="w-4 h-4"></span>
           </button>
-          <button id="notify-btn" title="Уведомления и напоминания"
+          <button id="notify-btn" title="Уведомления и настройки"
             class="p-1.5 rounded-lg tf-text-muted hover:tf-text tf-card-hover transition relative">
             <span id="notify-icon-wrap" data-icon="bell" data-icon-class="w-4 h-4"></span>
             <span id="notify-dot" class="hidden absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
@@ -85,21 +174,21 @@
       <!-- Скроллируемое меню -->
       <div class="flex-1 overflow-y-auto p-3 space-y-5">
 
-        <!-- Системные разделы -->
-        <nav class="space-y-1">
-          <button data-view="inbox" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
-            <span class="flex items-center gap-2.5">
-              <span data-icon="inbox" data-icon-class="w-4 h-4 text-sky-400"></span>
-              <span>Входящие</span>
-            </span>
-            <span id="count-inbox" class="text-xs tf-text-muted font-medium"></span>
-          </button>
+        <!-- Планирование -->
+        <nav class="space-y-0.5">
           <button data-view="today" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
             <span class="flex items-center gap-2.5">
               <span data-icon="sun" data-icon-class="w-4 h-4 text-amber-400"></span>
               <span>Сегодня</span>
             </span>
             <span id="count-today" class="text-xs tf-text-muted font-medium"></span>
+          </button>
+          <button data-view="inbox" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
+            <span class="flex items-center gap-2.5">
+              <span data-icon="inbox" data-icon-class="w-4 h-4 text-sky-400"></span>
+              <span>Входящие</span>
+            </span>
+            <span id="count-inbox" class="text-xs tf-text-muted font-medium"></span>
           </button>
           <button data-view="upcoming" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
             <span class="flex items-center gap-2.5">
@@ -114,13 +203,6 @@
               <span>Календарь</span>
             </span>
           </button>
-          <button data-view="habits" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
-            <span class="flex items-center gap-2.5">
-              <span data-icon="activity" data-icon-class="w-4 h-4 text-rose-400"></span>
-              <span>Привычки</span>
-            </span>
-            <span id="count-habits" class="text-xs tf-text-muted font-medium"></span>
-          </button>
           <button data-view="someday" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
             <span class="flex items-center gap-2.5">
               <span data-icon="cloudSun" data-icon-class="w-4 h-4 text-indigo-400"></span>
@@ -130,9 +212,44 @@
           </button>
         </nav>
 
+        <!-- Инструменты продуктивности -->
+        <div>
+          <div class="px-3 mb-1">
+            <span class="text-[11px] font-semibold uppercase tracking-wider tf-text-muted">Инструменты</span>
+          </div>
+          <nav class="space-y-0.5">
+            <button data-view="matrix" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
+              <span class="flex items-center gap-2.5">
+                <span data-icon="grid" data-icon-class="w-4 h-4 text-amber-400"></span>
+                <span>Матрица</span>
+              </span>
+            </button>
+            <button data-view="review" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
+              <span class="flex items-center gap-2.5">
+                <span data-icon="compass" data-icon-class="w-4 h-4 text-cyan-400"></span>
+                <span>Режим проверки</span>
+              </span>
+              <span id="count-review" class="text-xs text-amber-400 font-medium"></span>
+            </button>
+            <button data-view="habits" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
+              <span class="flex items-center gap-2.5">
+                <span data-icon="activity" data-icon-class="w-4 h-4 text-rose-400"></span>
+                <span>Привычки</span>
+              </span>
+              <span id="count-habits" class="text-xs tf-text-muted font-medium"></span>
+            </button>
+            <button data-view="stats" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition">
+              <span class="flex items-center gap-2.5">
+                <span data-icon="barChart" data-icon-class="w-4 h-4 text-emerald-400"></span>
+                <span>Статистика</span>
+              </span>
+            </button>
+          </nav>
+        </div>
+
         <!-- Проекты -->
         <div>
-          <div class="flex items-center justify-between px-3 mb-1.5">
+          <div class="flex items-center justify-between px-3 mb-1">
             <span class="text-[11px] font-semibold uppercase tracking-wider tf-text-muted">Проекты</span>
             <button id="add-project-btn" title="Создать проект"
               class="tf-text-muted hover:text-emerald-400 p-1 rounded-lg tf-card-hover transition">
@@ -151,7 +268,7 @@
         </div>
 
         <!-- Архив и Корзина -->
-        <div class="pt-2 border-t tf-border space-y-1">
+        <div class="pt-2 border-t tf-border space-y-0.5">
           <button data-view="done" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition">
             <span class="flex items-center gap-2.5">
               <span data-icon="checkCircle" data-icon-class="w-4 h-4 text-emerald-500/80"></span>
@@ -169,19 +286,25 @@
         </div>
       </div>
 
-      <!-- Футер сайдбара -->
-      <div class="p-3 border-t tf-border flex items-center justify-between text-xs tf-text-muted">
-        <span id="user-email-label" class="truncate max-w-[165px]"></span>
-        <button id="logout-btn" class="tf-text-muted hover:text-rose-400 px-2 py-1 rounded-lg tf-card-hover transition">
-          Выйти
+      <!-- Профиль внизу сайдбара -->
+      <div class="p-3 border-t tf-border flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-full tf-elevated flex items-center justify-center shrink-0 tf-text-sec">
+            <span data-icon="user" data-icon-class="w-3.5 h-3.5"></span>
+          </div>
+          <span id="user-email-label" class="truncate tf-text-muted"></span>
+        </div>
+        <button id="logout-btn" title="Выйти из аккаунта"
+          class="tf-text-muted hover:text-rose-400 p-1.5 rounded-lg tf-card-hover transition shrink-0">
+          <span data-icon="logout" data-icon-class="w-4 h-4"></span>
         </button>
       </div>
     </aside>
 
-    <!-- 2. ЦЕНТРАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ -->
-    <main class="flex-1 flex flex-col min-w-0 h-full tf-app">
+    <!-- ЦЕНТРАЛЬНАЯ РАБОЧАЯ ОБЛАСТЬ -->
+    <main class="flex-1 flex flex-col min-w-0 h-full tf-app relative">
 
-      <!-- Верхняя панель -->
+      <!-- Верхняя шапка -->
       <header class="px-4 sm:px-6 py-3 border-b tf-border flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
           <button id="mobile-menu-btn" class="lg:hidden p-2 -ml-2 rounded-xl tf-text-sec tf-card-hover">
@@ -193,16 +316,20 @@
             <span>Фокус</span>
           </button>
           <div class="min-w-0">
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2">
               <span id="view-icon" class="inline-flex items-center justify-center"></span>
-              <h2 id="view-title" class="text-lg sm:text-xl font-bold tf-text truncate tracking-tight">Входящие</h2>
+              <h2 id="view-title" class="text-lg sm:text-xl font-bold tf-text truncate tracking-tight">Сегодня</h2>
+              <button id="toggle-hint-btn" title="Показать/скрыть подсказку раздела"
+                class="p-1 rounded-lg tf-text-muted hover:tf-text tf-card-hover transition">
+                <span data-icon="helpCircle" data-icon-class="w-4 h-4"></span>
+              </button>
             </div>
             <p id="status-bar" class="text-xs tf-text-muted truncate mt-0.5">Загрузка...</p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- Переключатель Список / Канбан (виден в проектах) -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Переключатель Список / Канбан -->
           <div id="view-mode-switcher" class="hidden inline-flex tf-card border p-0.5 rounded-xl text-xs">
             <button id="mode-list-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition">
               <span data-icon="list" data-icon-class="w-3.5 h-3.5"></span>
@@ -227,7 +354,14 @@
             Очистить корзину
           </button>
 
-          <!-- Кнопка Помодоро-таймера -->
+          <!-- Кнопка массового выделения -->
+          <button id="bulk-mode-btn" title="Выбрать несколько задач"
+            class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl tf-card border text-xs tf-text-muted hover:tf-text inline-flex items-center gap-1.5 transition">
+            <span data-icon="listChecks" data-icon-class="w-4 h-4"></span>
+            <span class="hidden md:inline">Выбрать</span>
+          </button>
+
+          <!-- Кнопка Помодоро -->
           <button id="pomo-toggle-btn" title="Таймер Помодоро"
             class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl tf-card border text-xs tf-text-sec hover:tf-text transition">
             <span data-icon="timer" data-icon-class="w-3.5 h-3.5 text-rose-400"></span>
@@ -236,7 +370,21 @@
         </div>
       </header>
 
-      <!-- Поиск и фильтры (скрываются в Календаре и Привычках) -->
+      <!-- Панель массовых действий (появляется при выборе задач) -->
+      <div id="bulk-bar" class="hidden px-4 sm:px-6 py-2.5 border-b tf-border tf-sidebar flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+        <div class="flex items-center gap-2">
+          <span id="bulk-count" class="font-semibold tf-text">Выбрано: 0</span>
+          <button type="button" id="bulk-select-all" class="text-emerald-400 hover:underline">Выбрать все</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="bulk-today-btn" class="px-2.5 py-1 rounded-lg tf-card border tf-text-sec hover:tf-text">На сегодня</button>
+          <button type="button" id="bulk-done-btn" class="px-2.5 py-1 rounded-lg tf-btn-accent font-medium">Выполнить</button>
+          <button type="button" id="bulk-trash-btn" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30">В корзину</button>
+          <button type="button" id="bulk-cancel-btn" class="px-2 py-1 rounded-lg tf-text-muted hover:tf-text">Отмена</button>
+        </div>
+      </div>
+
+      <!-- Поиск и фильтры -->
       <div id="search-toolbar" class="px-4 sm:px-6 pt-3 pb-1 flex flex-wrap items-center gap-2 shrink-0">
         <div class="relative flex-1 min-w-[180px]">
           <span class="absolute left-3 top-1/2 -translate-y-1/2 tf-text-muted pointer-events-none" data-icon="search" data-icon-class="w-3.5 h-3.5"></span>
@@ -246,75 +394,30 @@
             <span data-icon="x" data-icon-class="w-3.5 h-3.5"></span>
           </button>
         </div>
-        <select id="priority-filter"
-          class="tf-input border text-xs rounded-xl px-2.5 py-2">
+        <select id="priority-filter" class="tf-input border text-xs rounded-xl px-2.5 py-2">
           <option value="ALL">Все приоритеты</option>
-          <option value="3">Высокий приоритет</option>
-          <option value="2">Средний приоритет</option>
-          <option value="1">Низкий приоритет</option>
+          <option value="3">Высокий приоритет (!3)</option>
+          <option value="2">Средний приоритет (!2)</option>
+          <option value="1">Низкий приоритет (!1)</option>
         </select>
       </div>
 
-      <!-- Рабочая область контента -->
-      <div id="workspace-scroll" class="flex-1 overflow-y-auto px-4 sm:px-6 py-3 pb-24 space-y-4">
+      <!-- Скроллируемая рабочая область -->
+      <div id="workspace-scroll" class="flex-1 overflow-y-auto px-4 sm:px-6 py-3 pb-28 space-y-4">
+        <!-- Контекстная подсказка раздела -->
+        <div id="section-hint-box"></div>
 
-        <!-- Умная форма быстрого добавления (с датой, временем, повтором и приоритетом) -->
-        <form id="quick-add-form" class="tf-card border rounded-2xl p-3 shadow-lg space-y-2.5">
-          <input id="quick-input" type="text" autocomplete="off"
-            placeholder="Новая задача... Например: Встреча с клиентом завтра в 15:00 #работа !2"
-            class="w-full bg-transparent px-1.5 py-1 text-sm sm:text-base tf-text placeholder:opacity-50 focus:outline-none" />
-
-          <div id="smart-preview" class="hidden flex flex-wrap items-center gap-1.5 px-1.5 text-[11px]"></div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t tf-border">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <select id="quick-project"
-                class="tf-input border text-xs rounded-lg px-2 py-1.5 max-w-[145px]">
-                <option value="">Входящие</option>
-              </select>
-
-              <button type="button" id="quick-today-btn"
-                class="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-lg tf-input border hover:border-amber-400/60 transition">
-                <span data-icon="sun" data-icon-class="w-3.5 h-3.5 text-amber-400"></span>
-                <span>Сегодня</span>
-              </button>
-
-              <input id="quick-date" type="date" title="Дата выполнения"
-                class="tf-input border text-xs rounded-lg px-2 py-1" />
-
-              <input id="quick-time" type="time" title="Время задачи"
-                class="tf-input border text-xs rounded-lg px-2 py-1" />
-
-              <select id="quick-recurrence" title="Повторение"
-                class="tf-input border text-xs rounded-lg px-2 py-1.5">
-                <option value="">Без повтора</option>
-                <option value="daily">Ежедневно</option>
-                <option value="weekdays">По будням</option>
-                <option value="weekly">Еженедельно</option>
-                <option value="monthly">Ежемесячно</option>
-              </select>
-
-              <select id="quick-priority"
-                class="tf-input border text-xs rounded-lg px-2 py-1.5">
-                <option value="0">Приоритет: нет</option>
-                <option value="1">Низкий (!1)</option>
-                <option value="2">Средний (!2)</option>
-                <option value="3">Высокий (!3)</option>
-              </select>
-            </div>
-
-            <button type="submit"
-              class="px-4 py-1.5 rounded-lg tf-btn-accent text-xs font-medium transition">
-              Добавить
-            </button>
-          </div>
-        </form>
-
-        <!-- Контейнер основного вида (Список / Канбан / Календарь / Привычки) -->
+        <!-- Основной контент (Список / Канбан / Календарь / Матрица / Проверка / Привычки / Статистика) -->
         <div id="tasks-container" class="space-y-4"></div>
       </div>
 
-      <!-- Нижняя панель навигации для Android -->
+      <!-- ПЛАВАЮЩАЯ КНОПКА "+" (FAB) ДЛЯ СОЗДАНИЯ ЗАДАЧИ -->
+      <button id="fab-add-btn" title="Создать задачу (N)"
+        class="tf-fab fixed bottom-20 lg:bottom-7 right-5 lg:right-8 z-30 w-14 h-14 rounded-2xl flex items-center justify-center">
+        <span data-icon="plus" data-icon-class="w-7 h-7"></span>
+      </button>
+
+      <!-- Нижняя панель навигации для мобильных устройств -->
       <nav class="lg:hidden fixed bottom-0 inset-x-0 tf-sidebar border-t flex items-center justify-around py-1.5 z-20">
         <button data-view="today" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2.5 py-1 text-[11px] tf-text-muted">
           <span data-icon="sun" data-icon-class="w-4 h-4"></span>
@@ -324,36 +427,40 @@
           <span data-icon="inbox" data-icon-class="w-4 h-4"></span>
           <span>Входящие</span>
         </button>
-        <button data-view="calendar" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2.5 py-1 text-[11px] tf-text-muted">
-          <span data-icon="calendarDays" data-icon-class="w-4 h-4"></span>
-          <span>Календарь</span>
+        <button data-view="matrix" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2.5 py-1 text-[11px] tf-text-muted">
+          <span data-icon="grid" data-icon-class="w-4 h-4"></span>
+          <span>Матрица</span>
         </button>
         <button data-view="habits" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2.5 py-1 text-[11px] tf-text-muted">
           <span data-icon="activity" data-icon-class="w-4 h-4"></span>
           <span>Привычки</span>
         </button>
         <button id="mobile-projects-trigger" class="flex flex-col items-center gap-0.5 px-2.5 py-1 text-[11px] tf-text-muted">
-          <span data-icon="folder" data-icon-class="w-4 h-4"></span>
-          <span>Меню</span>
+          <span data-icon="menu" data-icon-class="w-4 h-4"></span>
+          <span>Ещё</span>
         </button>
       </nav>
     </main>
 
-    <!-- 3. ПРАВАЯ ПАНЕЛЬ ДЕТАЛЕЙ ЗАДАЧИ (ИНСПЕКТОР) -->
+    <!-- ПРАВАЯ ПАНЕЛЬ ДЕТАЛЕЙ ЗАДАЧИ (ИНСПЕКТОР) -->
     <aside id="detail-panel"
-      class="hidden fixed lg:static inset-0 lg:inset-auto z-40 lg:z-10 w-full lg:w-[400px] tf-sidebar border-l flex flex-col shrink-0">
+      class="hidden fixed lg:static inset-0 lg:inset-auto z-40 lg:z-10 w-full lg:w-[410px] tf-sidebar border-l flex flex-col shrink-0">
 
       <div class="px-4 py-3 border-b tf-border flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5">
           <button id="detail-pin-btn" title="Закрепить вверху"
             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg tf-card border text-xs tf-text-muted hover:text-amber-400 transition">
             <span data-icon="pin" data-icon-class="w-3.5 h-3.5"></span>
             <span>Закрепить</span>
           </button>
-          <button id="detail-pomo-btn" title="Запустить Помодоро для этой задачи"
+          <button id="detail-pomo-btn" title="Запустить Помодоро"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg tf-card border text-xs text-rose-400 hover:bg-rose-500/10 transition">
             <span data-icon="timer" data-icon-class="w-3.5 h-3.5"></span>
             <span>Помодоро</span>
+          </button>
+          <button id="detail-dup-btn" title="Дублировать задачу"
+            class="p-1.5 rounded-lg tf-card border text-xs tf-text-muted hover:tf-text transition">
+            <span data-icon="copy" data-icon-class="w-3.5 h-3.5"></span>
           </button>
         </div>
         <button id="close-detail-btn" class="p-1.5 rounded-lg tf-text-muted hover:tf-text tf-card-hover">
@@ -368,7 +475,6 @@
             class="flex-1 bg-transparent text-base font-semibold tf-text focus:outline-none resize-none leading-snug"></textarea>
         </div>
 
-        <!-- Свойства задачи -->
         <div class="grid grid-cols-2 gap-2.5 tf-card p-3 rounded-xl border text-xs">
           <div>
             <label class="block text-[11px] tf-text-muted mb-1">Проект</label>
@@ -433,7 +539,7 @@
             </select>
           </div>
 
-          <div class="col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1 border-t tf-border">
+          <div class="col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t tf-border">
             <div class="flex items-center gap-1.5">
               <button type="button" data-quickdate="today" class="detail-date-shortcut px-2 py-1 rounded tf-input border text-[11px]">Сегодня</button>
               <button type="button" data-quickdate="tomorrow" class="detail-date-shortcut px-2 py-1 rounded tf-input border text-[11px]">Завтра</button>
@@ -457,7 +563,6 @@
           </div>
         </div>
 
-        <!-- Теги -->
         <div class="space-y-1.5">
           <label class="block text-xs font-medium tf-text-muted">Теги</label>
           <div id="detail-tags-list" class="flex flex-wrap gap-1.5"></div>
@@ -465,14 +570,12 @@
             class="w-full tf-input border rounded-lg px-2.5 py-1.5 text-xs" />
         </div>
 
-        <!-- Заметки -->
         <div class="space-y-1.5">
           <label class="block text-xs font-medium tf-text-muted">Заметки и ссылки</label>
-          <textarea id="detail-notes" rows="4" placeholder="Подробности, ссылки, контекст..."
+          <textarea id="detail-notes" rows="4" placeholder="Подробности, ссылки, контекст задачи..."
             class="w-full tf-input border rounded-xl p-2.5 text-xs leading-relaxed"></textarea>
         </div>
 
-        <!-- Чек-лист -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <label class="text-xs font-medium tf-text-muted">Чек-лист</label>
@@ -483,7 +586,6 @@
             class="w-full tf-input border rounded-lg px-2.5 py-1.5 text-xs" />
         </div>
 
-        <!-- Подзадачи -->
         <div id="subtasks-wrapper" class="space-y-2 pt-2 border-t tf-border">
           <div class="flex items-center justify-between">
             <label class="text-xs font-medium tf-text-muted">Подзадачи</label>
@@ -504,8 +606,123 @@
     </aside>
   </div>
 
+  <!-- ========================================================================
+       3. МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ЗАДАЧИ (ОТКРЫВАЕТСЯ ПО "+")
+       ======================================================================== -->
+  <div id="create-task-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+    <form id="create-task-form" class="w-full sm:max-w-lg tf-card border-t sm:border rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl animate-sheet">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg tf-accent-pill border inline-flex items-center justify-center">
+            <span data-icon="plus" data-icon-class="w-4 h-4"></span>
+          </span>
+          <h3 class="text-base font-semibold tf-text">Новая задача</h3>
+        </div>
+        <button type="button" id="close-create-modal-btn" class="p-1.5 rounded-lg tf-text-muted hover:tf-text tf-card-hover">
+          <span data-icon="x" data-icon-class="w-4 h-4"></span>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <input id="modal-task-title" type="text" required autocomplete="off"
+          placeholder="Что нужно сделать? Попробуй: Позвонить врачу завтра в 14:00 #личное !2"
+          class="w-full tf-input border rounded-xl px-3.5 py-3 text-sm sm:text-base tf-text" />
+
+        <!-- Живые бейджи распознанных тегов, дат, времени и приоритета -->
+        <div id="modal-smart-preview" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+
+        <textarea id="modal-task-notes" rows="2" placeholder="Заметка или ссылка (необязательно)..."
+          class="w-full tf-input border rounded-xl px-3.5 py-2 text-xs leading-relaxed"></textarea>
+      </div>
+
+      <!-- Быстрые чипы даты -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button type="button" data-modal-date="today" class="modal-date-chip px-2.5 py-1.5 rounded-lg tf-input border hover:border-amber-400/60 inline-flex items-center gap-1">
+          <span data-icon="sun" data-icon-class="w-3.5 h-3.5 text-amber-400"></span><span>Сегодня</span>
+        </button>
+        <button type="button" data-modal-date="tomorrow" class="modal-date-chip px-2.5 py-1.5 rounded-lg tf-input border hover:border-sky-400/60 inline-flex items-center gap-1">
+          <span data-icon="sunrise" data-icon-class="w-3.5 h-3.5 text-sky-400"></span><span>Завтра</span>
+        </button>
+        <button type="button" data-modal-date="nextweek" class="modal-date-chip px-2.5 py-1.5 rounded-lg tf-input border hover:border-emerald-400/60 inline-flex items-center gap-1">
+          <span data-icon="calendarRange" data-icon-class="w-3.5 h-3.5 text-emerald-400"></span><span>Через неделю</span>
+        </button>
+        <button type="button" data-modal-date="someday" class="modal-date-chip px-2.5 py-1.5 rounded-lg tf-input border hover:border-indigo-400/60 inline-flex items-center gap-1">
+          <span data-icon="cloudSun" data-icon-class="w-3.5 h-3.5 text-indigo-400"></span><span>Когда-нибудь</span>
+        </button>
+      </div>
+
+      <!-- Детальные параметры -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+        <div>
+          <label class="block text-[11px] tf-text-muted mb-1">Проект</label>
+          <select id="modal-task-project" class="w-full tf-input border rounded-lg px-2.5 py-1.5">
+            <option value="">Входящие</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] tf-text-muted mb-1">Дата</label>
+          <input id="modal-task-date" type="date" class="w-full tf-input border rounded-lg px-2 py-1" />
+        </div>
+        <div>
+          <label class="block text-[11px] tf-text-muted mb-1">Время</label>
+          <input id="modal-task-time" type="time" class="w-full tf-input border rounded-lg px-2 py-1" />
+        </div>
+        <div>
+          <label class="block text-[11px] tf-text-muted mb-1">Приоритет</label>
+          <select id="modal-task-priority" class="w-full tf-input border rounded-lg px-2.5 py-1.5">
+            <option value="0">Обычный</option>
+            <option value="1">Низкий (!1)</option>
+            <option value="2">Средний (!2)</option>
+            <option value="3">Высокий (!3)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] tf-text-muted mb-1">Повтор</label>
+          <select id="modal-task-recurrence" class="w-full tf-input border rounded-lg px-2.5 py-1.5">
+            <option value="">Без повтора</option>
+            <option value="daily">Ежедневно</option>
+            <option value="weekdays">По будням</option>
+            <option value="weekly">Еженедельно</option>
+            <option value="monthly">Ежемесячно</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] tf-text-muted mb-1">Дедлайн</label>
+          <input id="modal-task-deadline" type="date" class="w-full tf-input border rounded-lg px-2 py-1" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t tf-border">
+        <span class="text-[11px] tf-text-muted hidden sm:inline">Совет: пиши <span class="tf-kbd">#тег</span>, <span class="tf-kbd">!3</span> и <span class="tf-kbd">18:00</span> прямо в названии</span>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" id="cancel-create-modal-btn" class="px-4 py-2 rounded-xl tf-input border text-xs tf-text-muted">
+            Отмена
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl tf-btn-accent text-xs font-semibold">
+            Создать задачу
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ========================================================================
+       4. КОМАНДНАЯ ПАЛИТРА (CTRL + K)
+       ======================================================================== -->
+  <div id="cmd-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex items-start justify-center pt-16 sm:pt-24 p-4 z-50">
+    <div class="w-full max-w-lg tf-card border rounded-2xl overflow-hidden shadow-2xl animate-sheet">
+      <div class="px-4 py-3 border-b tf-border flex items-center gap-2.5">
+        <span data-icon="search" data-icon-class="w-4 h-4 tf-text-muted"></span>
+        <input id="cmd-input" type="text" placeholder="Поиск задач, переход в разделы или быстрая команда..."
+          class="flex-1 bg-transparent text-sm tf-text focus:outline-none" />
+        <span class="tf-kbd">ESC</span>
+      </div>
+      <div id="cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+    </div>
+  </div>
+
   <!-- ПЛАВАЮЩИЙ ВИДЖЕТ ПОМОДОРО -->
-  <div id="pomo-widget" class="hidden fixed bottom-16 lg:bottom-5 right-4 z-50 w-72 tf-card border rounded-2xl p-4 shadow-2xl space-y-3">
+  <div id="pomo-widget" class="hidden fixed bottom-20 lg:bottom-24 right-5 lg:right-8 z-40 w-72 tf-card border rounded-2xl p-4 shadow-2xl space-y-3 animate-sheet">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-2">
         <span data-icon="timer" data-icon-class="w-4 h-4 text-rose-400"></span>
@@ -516,7 +733,7 @@
       </button>
     </div>
 
-    <p id="pomo-task-label" class="text-[11px] tf-text-muted truncate">Без привязки к задаче</p>
+    <p id="pomo-task-label" class="text-[11px] tf-text-muted truncate">Свободная фокус-сессия</p>
 
     <div class="flex gap-1 text-[11px]">
       <button data-pomo="work" class="pomo-mode-btn flex-1 py-1 rounded-lg tf-elevated tf-text font-medium">Работа 25</button>
@@ -539,9 +756,9 @@
 
   <!-- МОДАЛЬНОЕ ОКНО ВЫБОРА ТЕМЫ -->
   <div id="theme-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-    <div class="w-full max-w-md tf-card border rounded-2xl p-5 space-y-4 shadow-2xl">
+    <div class="w-full max-w-md tf-card border rounded-2xl p-5 space-y-4 shadow-2xl animate-sheet">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold tf-text">Оформление TaskFlow Pro</h3>
+        <h3 class="text-base font-semibold tf-text">Темы оформления</h3>
         <button id="theme-close-btn" class="tf-text-muted hover:tf-text">
           <span data-icon="x" data-icon-class="w-4 h-4"></span>
         </button>
@@ -552,7 +769,7 @@
 
   <!-- МОДАЛЬНОЕ ОКНО ПРОЕКТА -->
   <div id="project-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-    <form id="project-form" class="w-full max-w-sm tf-card border rounded-2xl p-5 space-y-4 shadow-2xl">
+    <form id="project-form" class="w-full max-w-sm tf-card border rounded-2xl p-5 space-y-4 shadow-2xl animate-sheet">
       <h3 id="project-modal-title" class="text-base font-semibold tf-text">Новый проект</h3>
 
       <div>
@@ -592,59 +809,49 @@
     </form>
   </div>
 
-
-  <!-- МОДАЛЬНОЕ ОКНО УВЕДОМЛЕНИЙ, СИНХРОНИЗАЦИИ И БЭКАПОВ -->
+  <!-- МОДАЛЬНОЕ ОКНО УВЕДОМЛЕНИЙ, БЭКАПОВ И ПОДСКАЗОК -->
   <div id="notify-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-    <div class="w-full max-w-md tf-card border rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+    <div class="w-full max-w-md tf-card border rounded-2xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto animate-sheet">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span data-icon="bell" data-icon-class="w-4 h-4 text-emerald-400"></span>
-          <h3 class="text-base font-semibold tf-text">Уведомления и Локальный кэш</h3>
+          <span data-icon="sliders" data-icon-class="w-4 h-4 text-emerald-400"></span>
+          <h3 class="text-base font-semibold tf-text">Уведомления и Система</h3>
         </div>
         <button id="notify-close-btn" class="tf-text-muted hover:tf-text">
           <span data-icon="x" data-icon-class="w-4 h-4"></span>
         </button>
       </div>
 
-      <!-- 1. Статус системных уведомлений -->
       <div class="tf-input border rounded-xl p-3 space-y-2.5 text-xs">
         <div class="flex items-center justify-between">
           <span class="tf-text-sec font-medium">Системные уведомления</span>
           <span id="notify-perm-badge" class="px-2 py-0.5 rounded-md tf-elevated tf-text-muted text-[11px]">Проверка...</span>
         </div>
-        <p class="text-[11px] tf-text-muted leading-relaxed">
-          Пока окно открыто, напоминания срабатывают локально по расписанию задачи даже без интернета.
-        </p>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="notify-enable-btn" class="px-3 py-1.5 rounded-lg tf-btn-accent font-medium">
             Разрешить уведомления
           </button>
           <button type="button" id="notify-test-btn" class="px-3 py-1.5 rounded-lg tf-card border tf-text-sec hover:tf-text">
-            Тест звука и баннера
+            Тест сигнала
           </button>
         </div>
       </div>
 
-      <!-- 2. Фоновые Push (когда браузер закрыт) -->
       <div class="tf-input border rounded-xl p-3 space-y-2.5 text-xs">
         <div class="flex items-center justify-between">
           <span class="tf-text-sec font-medium">Фоновые Web Push (при закрытом окне)</span>
           <span id="push-status-badge" class="px-2 py-0.5 rounded-md tf-elevated tf-text-muted text-[11px]">Не активны</span>
         </div>
-        <p class="text-[11px] tf-text-muted leading-relaxed">
-          Работает на HTTPS-домене (GitHub Pages / хостинг / VPS) в связке с Edge Function <code class="font-mono">send-reminders</code>.
-        </p>
         <div class="space-y-1.5">
-          <label class="block text-[11px] tf-text-muted">VAPID Public Key</label>
           <div class="flex gap-1.5">
-            <input id="vapid-pub-input" type="text" placeholder="Вставь или сгенерируй ключ..."
+            <input id="vapid-pub-input" type="text" placeholder="VAPID Public Key..."
               class="flex-1 tf-card border rounded-lg px-2.5 py-1.5 text-[11px] font-mono" />
             <button type="button" id="vapid-gen-btn" class="px-2.5 py-1.5 rounded-lg tf-card border text-[11px] tf-text-sec hover:tf-text shrink-0">
               Сгенерировать
             </button>
           </div>
           <div id="vapid-priv-box" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-lg p-2 text-[11px] text-amber-300 space-y-1">
-            <p class="font-medium">Сохрани Private Key для сервера (показывается один раз):</p>
+            <p class="font-medium">Private Key для сервера (сохрани):</p>
             <code id="vapid-priv-val" class="block break-all font-mono text-[10px] select-all bg-black/30 p-1.5 rounded"></code>
           </div>
         </div>
@@ -653,20 +860,34 @@
         </button>
       </div>
 
-      <!-- 3. Локальный кэш IndexedDB и JSON-бэкап -->
       <div class="tf-input border rounded-xl p-3 space-y-2 text-xs">
         <div class="flex items-center justify-between">
-          <span class="tf-text-sec font-medium">Локальный кэш и резервная копия</span>
-          <span id="queue-count-badge" class="text-[11px] tf-text-muted">Очередь: 0</span>
+          <span class="tf-text-sec font-medium">Данные, подсказки и синхронизация</span>
+          <span id="queue-count-badge" class="text-[11px] tf-text-muted">В очереди: 0</span>
         </div>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" id="export-json-btn" class="flex-1 py-1.5 px-3 rounded-lg tf-card border tf-text-sec hover:tf-text">
-            Скачать бэкап (.json)
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" id="export-json-btn" class="py-1.5 px-3 rounded-lg tf-card border tf-text-sec hover:tf-text">
+            Экспорт (.json)
+          </button>
+          <label class="py-1.5 px-3 rounded-lg tf-card border tf-text-sec hover:tf-text text-center cursor-pointer">
+            Импорт (.json)
+            <input id="import-json-input" type="file" accept=".json" class="hidden" />
+          </label>
+          <button type="button" id="reset-hints-btn" class="py-1.5 px-3 rounded-lg tf-card border tf-text-sec hover:tf-text">
+            Вернуть подсказки
           </button>
           <button type="button" id="force-sync-btn" class="py-1.5 px-3 rounded-lg tf-card border tf-text-sec hover:tf-text">
             Синхронизировать
           </button>
         </div>
+      </div>
+
+      <!-- Шпаргалка горячих клавиш -->
+      <div class="tf-input border rounded-xl p-3 text-[11px] tf-text-muted space-y-1.5">
+        <p class="font-medium tf-text-sec">Горячие клавиши (ПК)</p>
+        <div class="flex justify-between"><span>Новая задача</span><span class="tf-kbd">N</span></div>
+        <div class="flex justify-between"><span>Командная палитра и поиск</span><span class="tf-kbd">Ctrl + K</span></div>
+        <div class="flex justify-between"><span>Закрыть панель / окно</span><span class="tf-kbd">Esc</span></div>
       </div>
     </div>
   </div>

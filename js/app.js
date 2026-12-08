@@ -7,11 +7,12 @@
   const PROJECT_COLORS = ['#10b981', '#38bdf8', '#818cf8', '#a855f7', '#f43f5e', '#f59e0b', '#14b8a6', '#94a3b8'];
 
   const THEMES = [
-    { id: 'obsidian', name: 'Obsidian Emerald', desc: 'Глубокий темный с изумрудом', bg: '#0b1120', card: '#141f36', accent: '#10b981', meta: '#0b1120' },
-    { id: 'nordic', name: 'Nordic Indigo', desc: 'Спокойный скандинавский графит', bg: '#161d2b', card: '#222d40', accent: '#6366f1', meta: '#161d2b' },
+    { id: 'obsidian', name: 'Obsidian Emerald', desc: 'Глубокий темный с изумрудом', bg: '#0c1222', card: '#17223d', accent: '#10b981', meta: '#0c1222' },
+    { id: 'nordic', name: 'Nordic Indigo', desc: 'Спокойный скандинавский графит', bg: '#151c29', card: '#222e42', accent: '#6366f1', meta: '#151c29' },
     { id: 'espresso', name: 'Warm Espresso', desc: 'Теплый вечерний шоколад и янтарь', bg: '#1c1714', card: '#2d2520', accent: '#f59e0b', meta: '#1c1714' },
     { id: 'rosepine', name: 'Rosé Pine', desc: 'Мягкий темно-сливовый и лаванда', bg: '#1f1d2e', card: '#2e2a45', accent: '#c4a7e7', meta: '#1f1d2e' },
-    { id: 'paper', name: 'Clean Paper', desc: 'Чистая теплая светлая тема', bg: '#efede8', card: '#ffffff', accent: '#059669', meta: '#efede8' }
+    { id: 'paper', name: 'Clean Paper', desc: 'Чистая теплая светлая тема', bg: '#efede8', card: '#ffffff', accent: '#059669', meta: '#efede8' },
+    { id: 'arctic', name: 'Arctic Sky', desc: 'Холодный белый с королевским синим', bg: '#e9eff7', card: '#ffffff', accent: '#2563eb', meta: '#e9eff7' }
   ];
 
   const RECURRENCE_LABELS = {
@@ -19,6 +20,68 @@
     weekdays: 'По будням',
     weekly: 'Еженедельно',
     monthly: 'Ежемесячно'
+  };
+
+  // Контекстные подсказки для каждого раздела (как в SingularityApp / Things / TickTick)
+  const SECTION_HINTS = {
+    today: {
+      title: 'План на сегодня — фокус текущего дня',
+      text: 'Сюда автоматически попадают все задачи со сроком на сегодня и просроченные дела. Нажми «+» внизу справа (или клавишу N), чтобы добавить задачу.',
+      actionLabel: 'Добавить задачу на сегодня',
+      actionFn: () => openCreateTaskModal({ dueDate: getTodayStr() })
+    },
+    inbox: {
+      title: 'Входящие — буфер для быстрых мыслей (GTD)',
+      text: 'Записывай сюда всё, что пришло в голову на бегу, не тратя время на выбор проекта и даты. Вечером разбери список через «Режим проверки».',
+      actionLabel: 'Закинуть во Входящие',
+      actionFn: () => openCreateTaskModal({ projectId: '' })
+    },
+    upcoming: {
+      title: 'Планы — горизонт ближайших дней',
+      text: 'Все задачи с назначенными датами сгруппированы по срокам: просроченные, сегодня, завтра, ближайшая неделя и далее.',
+      actionLabel: 'Запланировать на завтра',
+      actionFn: () => openCreateTaskModal({ dueDate: getOffsetDateStr(1) })
+    },
+    calendar: {
+      title: 'Календарь — визуальная сетка месяца',
+      text: 'Кликни по любой ячейке дня, чтобы мгновенно создать задачу на эту дату. Нажми на задачу внутри дня, чтобы открыть её детали.',
+      actionLabel: 'Задача на сегодня',
+      actionFn: () => openCreateTaskModal({ dueDate: getTodayStr() })
+    },
+    someday: {
+      title: 'Когда-нибудь — идеи без жестких сроков',
+      text: 'Храни здесь книги, фильмы, идеи подарков и будущие проекты, чтобы они не засоряли ежедневный план, но не потерялись.',
+      actionLabel: 'Добавить идею',
+      actionFn: () => openCreateTaskModal({ isSomeday: true })
+    },
+    matrix: {
+      title: 'Матрица Эйзенхауэра (как в TickTick)',
+      text: 'Распределяй задачи по 4 квадрантам важности и срочности. Перетаскивай карточки мышью между блоками — приоритет и срок обновятся автоматически.',
+      actionLabel: 'Добавить срочную и важную (!3)',
+      actionFn: () => openCreateTaskModal({ dueDate: getTodayStr(), priority: 3 })
+    },
+    review: {
+      title: 'Режим проверки (как в SingularityApp)',
+      text: 'Еженедельный аудит порядка: разбери неразобранные «Входящие» и задачи без даты, чтобы ни одно дело не зависло в системе.',
+      actionLabel: 'Перейти во Входящие',
+      actionFn: () => window.tf.setView('inbox')
+    },
+    habits: {
+      title: 'Трекер привычек — регулярность и серии',
+      text: 'Отмечай ежедневные ритуалы в сетке за последние 7 дней и следи за непрерывной серией (стриком) без пропусков.',
+      actionLabel: null
+    },
+    stats: {
+      title: 'Аналитика продуктивности',
+      text: 'Сводка закрытых задач за последние 7 дней, распределение нагрузки по проектам и суммарное время в фокус-сессиях Помодоро.',
+      actionLabel: null
+    },
+    project: {
+      title: 'Рабочее пространство проекта',
+      text: 'Переключай вид между Списком и Канбан-доской в шапке справа. Добавляй секции-колонки и перетаскивай задачи между этапами.',
+      actionLabel: 'Новая задача в проект',
+      actionFn: () => openCreateTaskModal({})
+    }
   };
 
   let sb = null;
@@ -40,7 +103,10 @@
     editingProjectId: null,
     collapsedSections: new Set(),
     calendarCursor: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-    draggedTaskId: null
+    draggedTaskId: null,
+    bulkMode: false,
+    selectedIds: new Set(),
+    forceShowHint: false
   };
 
   let pomo = {
@@ -53,6 +119,7 @@
 
   let notesSaveTimer = null;
 
+  // === УТИЛИТЫ ===
   function escapeHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (m) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -165,13 +232,13 @@
     if (queueBadge) queueBadge.textContent = `В очереди: ${count}`;
 
     if (!navigator.onLine) {
-      if (badge) badge.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+      if (badge) badge.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0';
       if (textEl) textEl.textContent = count > 0 ? `Офлайн • в очереди: ${count}` : 'Офлайн (локальный кэш)';
     } else if (count > 0) {
-      if (badge) badge.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse inline-block';
+      if (badge) badge.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse inline-block shrink-0';
       if (textEl) textEl.textContent = `Синхронизация (${count})...`;
     } else {
-      if (badge) badge.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+      if (badge) badge.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0';
       if (textEl) textEl.textContent = 'Синхронизировано';
     }
   }
@@ -313,6 +380,112 @@
     }
   }
 
+  // === ЭКРАН АВТОРИЗАЦИИ / РЕГИСТРАЦИИ ===
+  function setAuthTab(tab) {
+    const loginForm = document.getElementById('login-form');
+    const regForm = document.getElementById('register-form');
+    const resetForm = document.getElementById('reset-form');
+    const tabsBar = document.getElementById('auth-tabs');
+    const msgEl = document.getElementById('auth-message');
+
+    msgEl.classList.add('hidden');
+    loginForm.classList.add('hidden');
+    regForm.classList.add('hidden');
+    resetForm.classList.add('hidden');
+
+    if (tab === 'reset') {
+      tabsBar.classList.add('hidden');
+      resetForm.classList.remove('hidden');
+      return;
+    }
+
+    tabsBar.classList.remove('hidden');
+    document.querySelectorAll('.auth-tab-btn').forEach((btn) => {
+      const active = btn.dataset.authTab === tab;
+      btn.className = `auth-tab-btn py-2 rounded-lg transition ${active ? 'tf-elevated tf-text' : 'tf-text-muted'}`;
+    });
+
+    if (tab === 'register') regForm.classList.remove('hidden');
+    else loginForm.classList.remove('hidden');
+  }
+
+  function showAuthMessage(text, isError = true) {
+    const msgEl = document.getElementById('auth-message');
+    msgEl.textContent = text;
+    msgEl.className = isError
+      ? 'text-xs rounded-xl p-3 border border-rose-500/40 bg-rose-500/10 text-rose-300'
+      : 'text-xs rounded-xl p-3 border border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+    msgEl.classList.remove('hidden');
+  }
+
+  // Стартовые проекты и приветственные задачи при регистрации нового пользователя
+  async function seedStarterWorkspace(userId) {
+    const now = new Date().toISOString();
+    const today = getTodayStr();
+    const projWork = {
+      id: STORE.generateUUID(),
+      user_id: userId,
+      title: 'Работа и дела',
+      icon: 'briefcase',
+      color: '#38bdf8',
+      view_mode: 'list',
+      is_archived: false,
+      sort_order: 0,
+      created_at: now
+    };
+    const projHome = {
+      id: STORE.generateUUID(),
+      user_id: userId,
+      title: 'Личное и дом',
+      icon: 'home',
+      color: '#10b981',
+      view_mode: 'list',
+      is_archived: false,
+      sort_order: 1,
+      created_at: now
+    };
+
+    const starterTasks = [
+      {
+        id: STORE.generateUUID(),
+        user_id: userId,
+        title: 'Нажми на кнопку «+» внизу справа, чтобы добавить свою первую задачу',
+        notes: 'В названии задачи можно сразу писать дату, время, #тег и приоритет (!1, !2, !3).',
+        project_id: null,
+        due_date: today,
+        priority: 2,
+        tags: ['старт'],
+        checklist: [
+          { text: 'Открыть карточку этой задачи кликом', done: true },
+          { text: 'Попробовать сменить тему оформления (иконка палитры)', done: false },
+          { text: 'Включить уведомления (иконка колокольчика)', done: false }
+        ],
+        status: 'active',
+        is_pinned: true,
+        is_important: false,
+        created_at: now
+      },
+      {
+        id: STORE.generateUUID(),
+        user_id: userId,
+        title: 'Разобрать идеи в разделе «Входящие»',
+        notes: 'Всё, что добавлено без проекта и даты, попадает во Входящие.',
+        project_id: null,
+        due_date: null,
+        priority: 1,
+        tags: ['gtd'],
+        checklist: [],
+        status: 'active',
+        is_pinned: false,
+        is_important: false,
+        created_at: now
+      }
+    ];
+
+    await sb.from('projects').insert([projWork, projHome]);
+    await sb.from('tasks').insert(starterTasks);
+  }
+
   // === ИНИЦИАЛИЗАЦИЯ ===
   async function init() {
     applyTheme(localStorage.getItem('tf_theme') || 'obsidian');
@@ -356,7 +529,12 @@
     currentUserId = user.id;
     document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('app-screen').classList.remove('hidden');
-    document.getElementById('user-email-label').textContent = user?.email || '';
+    document.getElementById('user-email-label').textContent = user?.user_metadata?.name || user?.email || '';
+
+    // Обработка ярлыков PWA (#new-task, #today, #inbox)
+    const hash = window.location.hash;
+    if (hash === '#today') state.currentView = 'today';
+    else if (hash === '#inbox') state.currentView = 'inbox';
 
     const cached = await STORE.loadSnapshot(currentUserId);
     if (cached) {
@@ -371,7 +549,12 @@
     await flushSyncQueue();
     await loadAllData();
 
-    sb.channel('taskflow-v4-sync')
+    if (hash === '#new-task') {
+      history.replaceState(null, '', window.location.pathname);
+      openCreateTaskModal({});
+    }
+
+    sb.channel('taskflow-v5-sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => loadAllData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'projects' }, () => loadAllData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'sections' }, () => loadAllData())
@@ -434,10 +617,107 @@
     NOTIFY.checkDueTasks(state.tasks);
   }
 
+  // === МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ЗАДАЧИ (ПО КНОПКЕ "+") ===
+  function openCreateTaskModal(preset = {}) {
+    const modal = document.getElementById('create-task-modal');
+    const titleInput = document.getElementById('modal-task-title');
+    const notesInput = document.getElementById('modal-task-notes');
+    const projSelect = document.getElementById('modal-task-project');
+    const dateInput = document.getElementById('modal-task-date');
+    const timeInput = document.getElementById('modal-task-time');
+    const prioSelect = document.getElementById('modal-task-priority');
+    const recSelect = document.getElementById('modal-task-recurrence');
+    const deadInput = document.getElementById('modal-task-deadline');
+    const preview = document.getElementById('modal-smart-preview');
+
+    titleInput.value = preset.title || '';
+    notesInput.value = '';
+    preview.classList.add('hidden');
+    preview.innerHTML = '';
+
+    // Автоподстановка контекста текущего раздела
+    let defaultProj = '';
+    if (preset.projectId !== undefined) defaultProj = preset.projectId;
+    else if (state.currentView.startsWith('project:')) defaultProj = state.currentView.split(':')[1];
+    projSelect.value = defaultProj;
+
+    let defaultDate = '';
+    if (preset.dueDate !== undefined) defaultDate = preset.dueDate;
+    else if (state.currentView === 'today') defaultDate = getTodayStr();
+    dateInput.value = defaultDate;
+
+    timeInput.value = preset.dueTime || '';
+    prioSelect.value = String(preset.priority || 0);
+    recSelect.value = preset.recurrence || '';
+    deadInput.value = '';
+    modal.dataset.someday = (preset.isSomeday || state.currentView === 'someday') ? '1' : '0';
+
+    modal.classList.remove('hidden');
+    setTimeout(() => titleInput.focus(), 40);
+  }
+
+  function closeCreateTaskModal() {
+    document.getElementById('create-task-modal').classList.add('hidden');
+  }
+
+  // === КОНТЕКСТНЫЕ ПОДСКАЗКИ РАЗДЕЛОВ ===
+  function renderSectionHint(viewKey, isEmpty) {
+    const box = document.getElementById('section-hint-box');
+    if (!box) return;
+
+    const normalizedKey = viewKey.startsWith('project:') ? 'project' : viewKey;
+    const hint = SECTION_HINTS[normalizedKey];
+    if (!hint) {
+      box.innerHTML = '';
+      return;
+    }
+
+    const dismissed = STORE.getDismissedHints();
+    // Показываем подсказку, если пользователь её не закрывал ИЛИ раздел пуст (или нажата кнопка "?")
+    const shouldShow = state.forceShowHint || !dismissed.has(normalizedKey) || isEmpty;
+    if (!shouldShow) {
+      box.innerHTML = '';
+      return;
+    }
+
+    box.innerHTML = `
+      <div class="tf-card border rounded-2xl p-3.5 sm:p-4 flex items-start justify-between gap-3 animate-fade">
+        <div class="flex items-start gap-3 min-w-0">
+          <span class="w-8 h-8 rounded-xl tf-accent-pill border flex items-center justify-center shrink-0 mt-0.5">
+            ${ICONS.render('sparkles', 'w-4 h-4')}
+          </span>
+          <div class="space-y-1 min-w-0">
+            <h4 class="text-xs sm:text-sm font-semibold tf-text">${escapeHtml(hint.title)}</h4>
+            <p class="text-xs tf-text-muted leading-relaxed">${escapeHtml(hint.text)}</p>
+            ${hint.actionLabel ? `
+              <div class="pt-1.5">
+                <button type="button" id="hint-action-btn"
+                  class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg tf-btn-accent transition">
+                  ${ICONS.render('plus', 'w-3.5 h-3.5')}
+                  <span>${escapeHtml(hint.actionLabel)}</span>
+                </button>
+              </div>` : ''}
+          </div>
+        </div>
+        ${!isEmpty ? `
+          <button type="button" onclick="window.tf.dismissSectionHint('${normalizedKey}')" title="Скрыть подсказку"
+            class="p-1 rounded-lg tf-text-muted hover:tf-text shrink-0">
+            ${ICONS.render('x', 'w-4 h-4')}
+          </button>` : ''}
+      </div>
+    `;
+
+    const actBtn = document.getElementById('hint-action-btn');
+    if (actBtn && hint.actionFn) {
+      actBtn.addEventListener('click', hint.actionFn);
+    }
+  }
+
   // === РЕНДЕР ВСЕГО ИНТЕРФЕЙСА ===
   function renderAll() {
     renderSidebar();
     syncProjectSelects();
+    renderBulkBar();
     renderWorkspace();
     if (state.selectedTaskId) {
       const stillExists = state.tasks.find((t) => t.id === state.selectedTaskId);
@@ -446,15 +726,32 @@
     }
   }
 
+  function renderBulkBar() {
+    const bar = document.getElementById('bulk-bar');
+    const btn = document.getElementById('bulk-mode-btn');
+    if (!state.bulkMode) {
+      bar.classList.add('hidden');
+      btn.classList.remove('tf-accent-pill');
+      return;
+    }
+    bar.classList.remove('hidden');
+    btn.classList.add('tf-accent-pill');
+    document.getElementById('bulk-count').textContent = `Выбрано: ${state.selectedIds.size}`;
+  }
+
   function renderSidebar() {
     const today = getTodayStr();
     const topTasks = state.tasks.filter((t) => !t.parent_id);
 
-    document.getElementById('count-inbox').textContent = topTasks.filter((t) => t.status === 'active' && !t.project_id).length || '';
+    const inboxCount = topTasks.filter((t) => t.status === 'active' && !t.project_id).length;
+    const noDateCount = topTasks.filter((t) => t.status === 'active' && !t.due_date).length;
+
     document.getElementById('count-today').textContent = topTasks.filter((t) => t.status === 'active' && t.due_date && t.due_date <= today).length || '';
+    document.getElementById('count-inbox').textContent = inboxCount || '';
     document.getElementById('count-upcoming').textContent = topTasks.filter((t) => t.status === 'active' && t.due_date).length || '';
-    document.getElementById('count-habits').textContent = state.habits.length || '';
     document.getElementById('count-someday').textContent = topTasks.filter((t) => t.status === 'someday').length || '';
+    document.getElementById('count-review').textContent = noDateCount || '';
+    document.getElementById('count-habits').textContent = state.habits.length || '';
     document.getElementById('count-done').textContent = topTasks.filter((t) => t.status === 'done').length || '';
     document.getElementById('count-trash').textContent = topTasks.filter((t) => t.status === 'trash').length || '';
 
@@ -520,101 +817,31 @@
     const optionsHtml = `<option value="">Входящие</option>` +
       state.projects.map((p) => `<option value="${p.id}">${escapeHtml(p.title)}</option>`).join('');
 
-    const quickProj = document.getElementById('quick-project');
+    const modalProj = document.getElementById('modal-task-project');
     const detailProj = document.getElementById('detail-project');
-    const prevQuick = quickProj.value;
-    quickProj.innerHTML = optionsHtml;
+    const prevModal = modalProj.value;
+    modalProj.innerHTML = optionsHtml;
     detailProj.innerHTML = optionsHtml;
 
-    if (state.currentView.startsWith('project:')) quickProj.value = state.currentView.split(':')[1];
-    else if (prevQuick && state.projects.some((p) => p.id === prevQuick)) quickProj.value = prevQuick;
-    else quickProj.value = '';
+    if (prevModal && state.projects.some((p) => p.id === prevModal)) modalProj.value = prevModal;
   }
 
-  function renderWorkspace() {
+  function getFilteredTasksForCurrentView() {
     const today = getTodayStr();
     const view = state.currentView;
-
-    const addSectionBtn = document.getElementById('add-section-btn');
-    const editProjectBtn = document.getElementById('edit-project-btn');
-    const viewModeSwitcher = document.getElementById('view-mode-switcher');
-    const emptyTrashBtn = document.getElementById('empty-trash-btn');
-    const quickForm = document.getElementById('quick-add-form');
-    const searchToolbar = document.getElementById('search-toolbar');
-
-    addSectionBtn.classList.add('hidden');
-    editProjectBtn.classList.add('hidden');
-    viewModeSwitcher.classList.add('hidden');
-    emptyTrashBtn.classList.add('hidden');
-    quickForm.classList.remove('hidden');
-    searchToolbar.classList.remove('hidden');
-
-    const container = document.getElementById('tasks-container');
-
-    if (view === 'calendar') {
-      document.getElementById('view-icon').innerHTML = `<span class="text-violet-400">${ICONS.render('calendarDays', 'w-5 h-5')}</span>`;
-      document.getElementById('view-title').textContent = 'Календарь';
-      searchToolbar.classList.add('hidden');
-      quickForm.classList.add('hidden');
-      renderCalendarView(container);
-      return;
-    }
-
-    if (view === 'habits') {
-      document.getElementById('view-icon').innerHTML = `<span class="text-rose-400">${ICONS.render('activity', 'w-5 h-5')}</span>`;
-      document.getElementById('view-title').textContent = 'Трекер привычек';
-      searchToolbar.classList.add('hidden');
-      quickForm.classList.add('hidden');
-      renderHabitsView(container);
-      return;
-    }
-
-    let viewTitle = '';
-    let viewIconHtml = '';
     let filtered = state.tasks.filter((t) => !t.parent_id);
 
-    if (view === 'inbox') {
-      viewIconHtml = `<span class="text-sky-400">${ICONS.render('inbox', 'w-5 h-5')}</span>`;
-      viewTitle = 'Входящие';
-      filtered = filtered.filter((t) => t.status === 'active' && !t.project_id);
-    } else if (view === 'today') {
-      viewIconHtml = `<span class="text-amber-400">${ICONS.render('sun', 'w-5 h-5')}</span>`;
-      viewTitle = 'Сегодня';
-      filtered = filtered.filter((t) => t.status === 'active' && t.due_date && t.due_date <= today);
-    } else if (view === 'upcoming') {
-      viewIconHtml = `<span class="text-emerald-400">${ICONS.render('calendarRange', 'w-5 h-5')}</span>`;
-      viewTitle = 'Планы по датам';
-      filtered = filtered.filter((t) => t.status === 'active' && t.due_date);
-    } else if (view === 'someday') {
-      viewIconHtml = `<span class="text-indigo-400">${ICONS.render('cloudSun', 'w-5 h-5')}</span>`;
-      viewTitle = 'Когда-нибудь';
-      filtered = filtered.filter((t) => t.status === 'someday');
-    } else if (view === 'done') {
-      viewIconHtml = `<span class="text-emerald-400">${ICONS.render('checkCircle', 'w-5 h-5')}</span>`;
-      viewTitle = 'Выполненные';
-      quickForm.classList.add('hidden');
-      filtered = filtered.filter((t) => t.status === 'done');
-    } else if (view === 'trash') {
-      viewIconHtml = `<span class="text-rose-400">${ICONS.render('trash', 'w-5 h-5')}</span>`;
-      viewTitle = 'Корзина';
-      quickForm.classList.add('hidden');
-      emptyTrashBtn.classList.remove('hidden');
-      filtered = filtered.filter((t) => t.status === 'trash');
-    } else if (view.startsWith('project:')) {
+    if (view === 'inbox') filtered = filtered.filter((t) => t.status === 'active' && !t.project_id);
+    else if (view === 'today') filtered = filtered.filter((t) => t.status === 'active' && t.due_date && t.due_date <= today);
+    else if (view === 'upcoming') filtered = filtered.filter((t) => t.status === 'active' && t.due_date);
+    else if (view === 'someday') filtered = filtered.filter((t) => t.status === 'someday');
+    else if (view === 'done') filtered = filtered.filter((t) => t.status === 'done');
+    else if (view === 'trash') filtered = filtered.filter((t) => t.status === 'trash');
+    else if (view.startsWith('project:')) {
       const pid = view.split(':')[1];
-      const proj = state.projects.find((p) => p.id === pid);
-      const pColor = escapeHtml(proj?.color || '#10b981');
-      viewIconHtml = `<span style="color:${pColor}">${ICONS.render(proj?.icon, 'w-5 h-5')}</span>`;
-      viewTitle = proj?.title || 'Проект';
-      addSectionBtn.classList.remove('hidden');
-      editProjectBtn.classList.remove('hidden');
-      viewModeSwitcher.classList.remove('hidden');
-      updateViewModeButtons(proj?.view_mode || 'list');
       filtered = filtered.filter((t) => t.status === 'active' && t.project_id === pid);
     } else if (view.startsWith('tag:')) {
       const tag = view.slice(4);
-      viewIconHtml = `<span class="text-sky-400">${ICONS.render('hash', 'w-5 h-5')}</span>`;
-      viewTitle = tag;
       filtered = filtered.filter((t) => (t.status === 'active' || t.status === 'someday') && (t.tags || []).includes(tag));
     }
 
@@ -630,10 +857,122 @@
         (t.tags || []).some((tg) => tg.includes(q))
       );
     }
+    return filtered;
+  }
+
+  function renderWorkspace() {
+    const view = state.currentView;
+
+    const addSectionBtn = document.getElementById('add-section-btn');
+    const editProjectBtn = document.getElementById('edit-project-btn');
+    const viewModeSwitcher = document.getElementById('view-mode-switcher');
+    const emptyTrashBtn = document.getElementById('empty-trash-btn');
+    const searchToolbar = document.getElementById('search-toolbar');
+    const bulkBtn = document.getElementById('bulk-mode-btn');
+
+    addSectionBtn.classList.add('hidden');
+    editProjectBtn.classList.add('hidden');
+    viewModeSwitcher.classList.add('hidden');
+    emptyTrashBtn.classList.add('hidden');
+    searchToolbar.classList.remove('hidden');
+    bulkBtn.classList.remove('hidden');
+
+    const container = document.getElementById('tasks-container');
+
+    if (view === 'calendar') {
+      document.getElementById('view-icon').innerHTML = `<span class="text-violet-400">${ICONS.render('calendarDays', 'w-5 h-5')}</span>`;
+      document.getElementById('view-title').textContent = 'Календарь';
+      searchToolbar.classList.add('hidden');
+      bulkBtn.classList.add('hidden');
+      renderSectionHint('calendar', false);
+      renderCalendarView(container);
+      return;
+    }
+
+    if (view === 'matrix') {
+      document.getElementById('view-icon').innerHTML = `<span class="text-amber-400">${ICONS.render('grid', 'w-5 h-5')}</span>`;
+      document.getElementById('view-title').textContent = 'Матрица Эйзенхауэра';
+      searchToolbar.classList.add('hidden');
+      bulkBtn.classList.add('hidden');
+      renderSectionHint('matrix', false);
+      renderEisenhowerMatrix(container);
+      return;
+    }
+
+    if (view === 'review') {
+      document.getElementById('view-icon').innerHTML = `<span class="text-cyan-400">${ICONS.render('compass', 'w-5 h-5')}</span>`;
+      document.getElementById('view-title').textContent = 'Режим проверки';
+      searchToolbar.classList.add('hidden');
+      bulkBtn.classList.add('hidden');
+      renderSectionHint('review', false);
+      renderReviewView(container);
+      return;
+    }
+
+    if (view === 'habits') {
+      document.getElementById('view-icon').innerHTML = `<span class="text-rose-400">${ICONS.render('activity', 'w-5 h-5')}</span>`;
+      document.getElementById('view-title').textContent = 'Трекер привычек';
+      searchToolbar.classList.add('hidden');
+      bulkBtn.classList.add('hidden');
+      renderSectionHint('habits', state.habits.length === 0);
+      renderHabitsView(container);
+      return;
+    }
+
+    if (view === 'stats') {
+      document.getElementById('view-icon').innerHTML = `<span class="text-emerald-400">${ICONS.render('barChart', 'w-5 h-5')}</span>`;
+      document.getElementById('view-title').textContent = 'Статистика';
+      searchToolbar.classList.add('hidden');
+      bulkBtn.classList.add('hidden');
+      renderSectionHint('stats', false);
+      renderStatsView(container);
+      return;
+    }
+
+    let viewTitle = '';
+    let viewIconHtml = '';
+    const filtered = getFilteredTasksForCurrentView();
+
+    if (view === 'inbox') {
+      viewIconHtml = `<span class="text-sky-400">${ICONS.render('inbox', 'w-5 h-5')}</span>`;
+      viewTitle = 'Входящие';
+    } else if (view === 'today') {
+      viewIconHtml = `<span class="text-amber-400">${ICONS.render('sun', 'w-5 h-5')}</span>`;
+      viewTitle = 'Сегодня';
+    } else if (view === 'upcoming') {
+      viewIconHtml = `<span class="text-emerald-400">${ICONS.render('calendarRange', 'w-5 h-5')}</span>`;
+      viewTitle = 'Планы по датам';
+    } else if (view === 'someday') {
+      viewIconHtml = `<span class="text-indigo-400">${ICONS.render('cloudSun', 'w-5 h-5')}</span>`;
+      viewTitle = 'Когда-нибудь';
+    } else if (view === 'done') {
+      viewIconHtml = `<span class="text-emerald-400">${ICONS.render('checkCircle', 'w-5 h-5')}</span>`;
+      viewTitle = 'Выполненные';
+    } else if (view === 'trash') {
+      viewIconHtml = `<span class="text-rose-400">${ICONS.render('trash', 'w-5 h-5')}</span>`;
+      viewTitle = 'Корзина';
+      emptyTrashBtn.classList.remove('hidden');
+    } else if (view.startsWith('project:')) {
+      const pid = view.split(':')[1];
+      const proj = state.projects.find((p) => p.id === pid);
+      const pColor = escapeHtml(proj?.color || '#10b981');
+      viewIconHtml = `<span style="color:${pColor}">${ICONS.render(proj?.icon, 'w-5 h-5')}</span>`;
+      viewTitle = proj?.title || 'Проект';
+      addSectionBtn.classList.remove('hidden');
+      editProjectBtn.classList.remove('hidden');
+      viewModeSwitcher.classList.remove('hidden');
+      updateViewModeButtons(proj?.view_mode || 'list');
+    } else if (view.startsWith('tag:')) {
+      const tag = view.slice(4);
+      viewIconHtml = `<span class="text-sky-400">${ICONS.render('hash', 'w-5 h-5')}</span>`;
+      viewTitle = tag;
+    }
 
     document.getElementById('view-icon').innerHTML = viewIconHtml;
     document.getElementById('view-title').textContent = viewTitle;
     document.getElementById('status-bar').textContent = `Задач в списке: ${filtered.length}`;
+
+    renderSectionHint(view, filtered.length === 0);
 
     if (view === 'upcoming') {
       renderUpcomingGroups(container, filtered);
@@ -649,7 +988,14 @@
     }
 
     if (!filtered.length) {
-      container.innerHTML = `<div class="text-center text-sm tf-text-muted py-14 border border-dashed tf-border rounded-2xl">Здесь пока пусто</div>`;
+      container.innerHTML = `
+        <div class="text-center py-12 px-4 border border-dashed tf-border rounded-2xl space-y-3">
+          <div class="w-11 h-11 rounded-2xl tf-elevated mx-auto flex items-center justify-center tf-text-muted">
+            ${ICONS.render('checkCheck', 'w-5 h-5')}
+          </div>
+          <p class="text-sm font-medium tf-text">Здесь пока нет задач</p>
+          <p class="text-xs tf-text-muted max-w-xs mx-auto">Нажми кнопку «+» в правом нижнем углу, чтобы добавить новую задачу</p>
+        </div>`;
       return;
     }
 
@@ -693,6 +1039,233 @@
     kanbanBtn.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition ${mode === 'kanban' ? 'tf-elevated tf-text font-medium' : 'tf-text-muted'}`;
   }
 
+  // === МАТРИЦА ЭЙЗЕНХАУЭРА (4 КВАДРАНТА С DRAG & DROP) ===
+  function renderEisenhowerMatrix(container) {
+    const today = getTodayStr();
+    const soon = getOffsetDateStr(2);
+    const active = state.tasks.filter((t) => !t.parent_id && t.status === 'active');
+
+    document.getElementById('status-bar').textContent = `Активных задач в матрице: ${active.length}`;
+
+    const isUrgent = (t) => Boolean(t.due_date && t.due_date <= soon);
+    const isImportant = (t) => (t.priority || 0) >= 2;
+
+    const quads = [
+      {
+        id: 'do',
+        title: '1. Срочно и важно',
+        sub: 'Сделать прямо сейчас',
+        color: 'text-rose-400',
+        badge: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+        items: active.filter((t) => isUrgent(t) && isImportant(t))
+      },
+      {
+        id: 'schedule',
+        title: '2. Важно, но не срочно',
+        sub: 'Запланировать в календарь',
+        color: 'text-amber-400',
+        badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+        items: active.filter((t) => !isUrgent(t) && isImportant(t))
+      },
+      {
+        id: 'delegate',
+        title: '3. Срочно, но не важно',
+        sub: 'Делегировать или сделать быстро',
+        color: 'text-sky-400',
+        badge: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+        items: active.filter((t) => isUrgent(t) && !isImportant(t))
+      },
+      {
+        id: 'eliminate',
+        title: '4. Не срочно и не важно',
+        sub: 'Отложить или убрать',
+        color: 'tf-text-muted',
+        badge: 'tf-elevated tf-text-muted border-transparent',
+        items: active.filter((t) => !isUrgent(t) && !isImportant(t))
+      }
+    ];
+
+    container.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        ${quads.map((q) => `
+          <div class="matrix-quad tf-sidebar border rounded-2xl p-3.5 flex flex-col gap-2.5 min-h-[240px] transition"
+            ondragover="window.tf.onDragOver(event)"
+            ondragleave="window.tf.onDragLeave(event)"
+            ondrop="window.tf.onDropToMatrix(event, '${q.id}')">
+
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs sm:text-sm font-semibold ${q.color}">${q.title}</h3>
+                <p class="text-[11px] tf-text-muted">${q.sub}</p>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded-lg border ${q.badge}">${q.items.length}</span>
+            </div>
+
+            <div class="space-y-1.5 flex-1">
+              ${q.items.length ? q.items.map((t) => `
+                <div draggable="true"
+                  ondragstart="window.tf.onDragStart(event, '${t.id}')"
+                  ondragend="window.tf.onDragEnd(event)"
+                  onclick="window.tf.selectTask('${t.id}')"
+                  class="matrix-card tf-card tf-card-hover border rounded-xl px-3 py-2 flex items-center gap-2.5 cursor-grab active:cursor-grabbing transition">
+                  <input type="checkbox" onclick="event.stopPropagation()" onchange="window.tf.toggleTaskDone('${t.id}', this.checked)"
+                    class="prio-checkbox ${t.priority ? 'prio-' + t.priority : ''}" />
+                  <span class="text-xs sm:text-sm tf-text truncate flex-1">${escapeHtml(t.title)}</span>
+                  ${t.due_date ? `<span class="text-[10px] tf-text-muted shrink-0">${formatHumanDate(t.due_date)}</span>` : ''}
+                </div>
+              `).join('') : `<p class="text-xs tf-text-muted py-6 text-center opacity-70">Перетащи задачу сюда</p>`}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // === РЕЖИМ ПРОВЕРКИ (GTD REVIEW) ===
+  function renderReviewView(container) {
+    const today = getTodayStr();
+    const topActive = state.tasks.filter((t) => !t.parent_id && t.status === 'active');
+    const overdue = topActive.filter((t) => t.due_date && t.due_date < today);
+    const inbox = topActive.filter((t) => !t.project_id);
+    const unscheduled = topActive.filter((t) => !t.due_date);
+
+    document.getElementById('status-bar').textContent = `Требуют внимания: просрочено ${overdue.length}, без срока ${unscheduled.length}`;
+
+    container.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="tf-card border rounded-2xl p-4 space-y-1">
+          <p class="text-xs tf-text-muted">Просроченные</p>
+          <p class="text-2xl font-bold ${overdue.length ? 'text-rose-400' : 'tf-text'}">${overdue.length}</p>
+        </div>
+        <div class="tf-card border rounded-2xl p-4 space-y-1">
+          <p class="text-xs tf-text-muted">Во Входящих</p>
+          <p class="text-2xl font-bold text-sky-400">${inbox.length}</p>
+        </div>
+        <div class="tf-card border rounded-2xl p-4 space-y-1">
+          <p class="text-xs tf-text-muted">Без назначенной даты</p>
+          <p class="text-2xl font-bold text-amber-400">${unscheduled.length}</p>
+        </div>
+      </div>
+
+      ${overdue.length ? `
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-rose-400">1. Просроченные задачи (${overdue.length})</h3>
+            <button onclick="window.tf.rescheduleAllOverdue()" class="text-xs text-emerald-400 hover:underline">Перенести все на сегодня</button>
+          </div>
+          <div class="space-y-1.5">${overdue.map(renderTaskRow).join('')}</div>
+        </div>` : ''}
+
+      ${unscheduled.length ? `
+        <div class="space-y-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-400 px-1">2. Задачи без срока (${unscheduled.length}) — назначь дату или отправь в «Когда-нибудь»</h3>
+          <div class="space-y-1.5">${unscheduled.map((t) => `
+            <div onclick="window.tf.selectTask('${t.id}')" class="tf-card tf-card-hover border rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
+              <span class="text-sm tf-text truncate flex-1 min-w-[180px]">${escapeHtml(t.title)}</span>
+              <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+                <button onclick="window.tf.setTaskToday('${t.id}')" class="text-[11px] px-2.5 py-1 rounded-lg tf-accent-pill border">Сегодня</button>
+                <button onclick="window.tf.setTaskTomorrow('${t.id}')" class="text-[11px] px-2.5 py-1 rounded-lg tf-input border tf-text-sec">Завтра</button>
+                <button onclick="window.tf.setTaskSomeday('${t.id}')" class="text-[11px] px-2.5 py-1 rounded-lg tf-input border tf-text-muted">Когда-нибудь</button>
+              </div>
+            </div>
+          `).join('')}</div>
+        </div>` : ''}
+
+      ${!overdue.length && !unscheduled.length ? `
+        <div class="text-center py-14 border border-dashed tf-border rounded-2xl space-y-2">
+          <p class="text-base font-semibold text-emerald-400">Идеальный порядок!</p>
+          <p class="text-xs tf-text-muted">Все задачи разобраны по проектам и срокам.</p>
+        </div>` : ''}
+    `;
+  }
+
+  // === СТАТИСТИКА ПРОДУКТИВНОСТИ ===
+  function renderStatsView(container) {
+    const topTasks = state.tasks.filter((t) => !t.parent_id);
+    const doneTasks = topTasks.filter((t) => t.status === 'done');
+    const activeTasks = topTasks.filter((t) => t.status === 'active');
+    const totalPomoMin = state.tasks.reduce((acc, t) => acc + (t.pomodoro_minutes || 0), 0);
+
+    document.getElementById('status-bar').textContent = `Всего выполнено задач: ${doneTasks.length}`;
+
+    // График за последние 7 дней
+    const days = [];
+    const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const str = toDateStr(d);
+      const count = doneTasks.filter((t) => t.completed_at && t.completed_at.slice(0, 10) === str).length;
+      days.push({ label: dayNames[d.getDay()], num: d.getDate(), count });
+    }
+    const maxDay = Math.max(1, ...days.map((d) => d.count));
+
+    // Прогресс по проектам
+    const projStats = state.projects.map((p) => {
+      const pDone = doneTasks.filter((t) => t.project_id === p.id).length;
+      const pActive = activeTasks.filter((t) => t.project_id === p.id).length;
+      const total = pDone + pActive;
+      const pct = total ? Math.round((pDone / total) * 100) : 0;
+      return { title: p.title, color: p.color || '#10b981', pDone, total, pct };
+    });
+
+    container.innerHTML = `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="tf-card border rounded-2xl p-4">
+          <p class="text-xs tf-text-muted">Активных задач</p>
+          <p class="text-2xl font-bold tf-text mt-1">${activeTasks.length}</p>
+        </div>
+        <div class="tf-card border rounded-2xl p-4">
+          <p class="text-xs tf-text-muted">Выполнено всего</p>
+          <p class="text-2xl font-bold text-emerald-400 mt-1">${doneTasks.length}</p>
+        </div>
+        <div class="tf-card border rounded-2xl p-4">
+          <p class="text-xs tf-text-muted">Фокус Помодоро</p>
+          <p class="text-2xl font-bold text-rose-400 mt-1">${totalPomoMin} м</p>
+        </div>
+        <div class="tf-card border rounded-2xl p-4">
+          <p class="text-xs tf-text-muted">Активных привычек</p>
+          <p class="text-2xl font-bold text-amber-400 mt-1">${state.habits.length}</p>
+        </div>
+      </div>
+
+      <div class="tf-card border rounded-2xl p-5 space-y-4">
+        <h3 class="text-sm font-semibold tf-text">Выполнено задач за последние 7 дней</h3>
+        <div class="grid grid-cols-7 gap-2 items-end h-36 pt-4">
+          ${days.map((d) => {
+            const hPct = Math.round((d.count / maxDay) * 100);
+            return `
+              <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+                <span class="text-[11px] font-semibold tf-text-sec">${d.count || ''}</span>
+                <div class="w-full max-w-[34px] rounded-t-lg transition-all" style="height:${Math.max(8, hPct)}%; background: var(--accent); opacity:${d.count ? 1 : 0.2}"></div>
+                <span class="text-[11px] tf-text-muted">${d.label} ${d.num}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      ${projStats.length ? `
+        <div class="tf-card border rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-semibold tf-text">Прогресс по проектам</h3>
+          <div class="space-y-3">
+            ${projStats.map((ps) => `
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs">
+                  <span class="tf-text font-medium">${escapeHtml(ps.title)}</span>
+                  <span class="tf-text-muted">${ps.pDone} из ${ps.total} (${ps.pct}%)</span>
+                </div>
+                <div class="tf-progress-track h-2">
+                  <div class="tf-progress-fill" style="width:${ps.pct}%; background:${escapeHtml(ps.color)}"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>` : ''}
+    `;
+  }
+
+  // === КАНБАН-ДОСКА ===
   function renderKanbanBoard(container, projectId, tasks) {
     const projectSections = state.sections.filter((s) => s.project_id === projectId);
     const unsectioned = tasks.filter((t) => !t.section_id || !projectSections.some((s) => s.id === t.section_id));
@@ -781,6 +1354,7 @@
     `;
   }
 
+  // === КАЛЕНДАРЬ ===
   function renderCalendarView(container) {
     const cursor = state.calendarCursor;
     const year = cursor.getFullYear();
@@ -789,7 +1363,7 @@
     const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
     const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
-    document.getElementById('status-bar').textContent = `${monthNames[month]} ${year} — кликни по дате для добавления задачи`;
+    document.getElementById('status-bar').textContent = `${monthNames[month]} ${year}`;
 
     const firstDay = new Date(year, month, 1);
     const startOffset = (firstDay.getDay() + 6) % 7;
@@ -849,6 +1423,7 @@
     `;
   }
 
+  // === ПРИВЫЧКИ ===
   function renderHabitsView(container) {
     const days = [];
     const dayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -936,11 +1511,7 @@
             </tbody>
           </table>
         </div>
-      ` : `
-        <div class="text-center text-sm tf-text-muted py-12 border border-dashed tf-border rounded-2xl">
-          Добавь свою первую привычку выше — здесь будет сетка на 7 дней и счетчик серий
-        </div>
-      `}
+      ` : ''}
     `;
 
     const form = document.getElementById('habit-add-form');
@@ -1030,7 +1601,13 @@
       `;
     });
 
-    if (!html) html = `<div class="text-center text-sm tf-text-muted py-14 border border-dashed tf-border rounded-2xl">В проекте пока нет задач</div>`;
+    if (!html) {
+      html = `
+        <div class="text-center py-12 px-4 border border-dashed tf-border rounded-2xl space-y-2">
+          <p class="text-sm font-medium tf-text">В проекте пока пусто</p>
+          <p class="text-xs tf-text-muted">Нажми «+» внизу справа для новой задачи или добавь «Секцию» в шапке проекта</p>
+        </div>`;
+    }
     container.innerHTML = html;
   }
 
@@ -1039,6 +1616,7 @@
     const isDone = t.status === 'done';
     const isTrash = t.status === 'trash';
     const isSelected = state.selectedTaskId === t.id;
+    const isBulkChecked = state.selectedIds.has(t.id);
     const prioClass = t.priority ? `prio-${t.priority}` : '';
 
     const proj = t.project_id ? state.projects.find((p) => p.id === t.project_id) : null;
@@ -1074,13 +1652,19 @@
     ).join(' ');
 
     return `
-      <div onclick="window.tf.selectTask('${t.id}')"
-        class="task-row group flex items-start gap-3 px-3.5 py-2.5 rounded-xl border cursor-pointer transition tf-card tf-card-hover ${isSelected ? 'tf-selected-row' : ''}">
+      <div onclick="window.tf.onTaskRowClick('${t.id}')"
+        class="task-row group flex items-start gap-3 px-3.5 py-2.5 rounded-xl border cursor-pointer transition tf-card tf-card-hover ${isSelected || isBulkChecked ? 'tf-selected-row' : ''}">
 
-        <input type="checkbox" ${isDone ? 'checked' : ''}
-          onclick="event.stopPropagation()"
-          onchange="window.tf.toggleTaskDone('${t.id}', this.checked)"
-          class="prio-checkbox ${prioClass} mt-0.5" />
+        ${state.bulkMode ? `
+          <input type="checkbox" ${isBulkChecked ? 'checked' : ''}
+            onclick="event.stopPropagation(); window.tf.toggleBulkSelect('${t.id}')"
+            class="w-4 h-4 accent-emerald-500 mt-1 cursor-pointer" />
+        ` : `
+          <input type="checkbox" ${isDone ? 'checked' : ''}
+            onclick="event.stopPropagation()"
+            onchange="window.tf.toggleTaskDone('${t.id}', this.checked)"
+            class="prio-checkbox ${prioClass} mt-0.5" />
+        `}
 
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5">
@@ -1120,6 +1704,7 @@
     `;
   }
 
+  // === ПРАВАЯ ПАНЕЛЬ ДЕТАЛЕЙ ===
   function renderDetailPanel(task) {
     document.getElementById('detail-panel').classList.remove('hidden');
 
@@ -1213,6 +1798,80 @@
     await patchTaskOptimistic(state.selectedTaskId, patch);
   }
 
+  // === КОМАНДНАЯ ПАЛИТРА (CTRL + K) ===
+  function openCommandPalette() {
+    const modal = document.getElementById('cmd-modal');
+    const input = document.getElementById('cmd-input');
+    input.value = '';
+    modal.classList.remove('hidden');
+    renderCommandResults('');
+    setTimeout(() => input.focus(), 30);
+  }
+
+  function closeCommandPalette() {
+    document.getElementById('cmd-modal').classList.add('hidden');
+  }
+
+  function renderCommandResults(q) {
+    const query = q.trim().toLowerCase();
+    const box = document.getElementById('cmd-results');
+
+    const commands = [
+      { label: 'Создать новую задачу', icon: 'plus', fn: () => openCreateTaskModal({}) },
+      { label: 'Перейти: Сегодня', icon: 'sun', fn: () => window.tf.setView('today') },
+      { label: 'Перейти: Входящие', icon: 'inbox', fn: () => window.tf.setView('inbox') },
+      { label: 'Перейти: Календарь', icon: 'calendarDays', fn: () => window.tf.setView('calendar') },
+      { label: 'Перейти: Матрица Эйзенхауэра', icon: 'grid', fn: () => window.tf.setView('matrix') },
+      { label: 'Перейти: Режим проверки', icon: 'compass', fn: () => window.tf.setView('review') },
+      { label: 'Перейти: Привычки', icon: 'activity', fn: () => window.tf.setView('habits') },
+      { label: 'Перейти: Статистика', icon: 'barChart', fn: () => window.tf.setView('stats') },
+      { label: 'Сменить тему оформления', icon: 'palette', fn: () => { renderThemesModal(); document.getElementById('theme-modal').classList.remove('hidden'); } }
+    ];
+
+    const matchedCmds = query
+      ? commands.filter((c) => c.label.toLowerCase().includes(query))
+      : commands.slice(0, 6);
+
+    const matchedTasks = query
+      ? state.tasks.filter((t) => !t.parent_id && t.status !== 'trash' && (t.title.toLowerCase().includes(query) || (t.tags || []).some((tg) => tg.includes(query)))).slice(0, 6)
+      : [];
+
+    window._cmdHandlers = [];
+    let html = '';
+
+    if (matchedCmds.length) {
+      html += `<p class="text-[10px] font-semibold uppercase tracking-wider tf-text-muted px-2.5 pt-1">Действия и разделы</p>`;
+      matchedCmds.forEach((c) => {
+        const idx = window._cmdHandlers.push(c.fn) - 1;
+        html += `
+          <button type="button" onclick="window.tf.runCmd(${idx})"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs tf-text-sec hover:tf-text tf-card-hover text-left transition">
+            ${ICONS.render(c.icon, 'w-4 h-4 text-emerald-400')}
+            <span>${escapeHtml(c.label)}</span>
+          </button>`;
+      });
+    }
+
+    if (matchedTasks.length) {
+      html += `<p class="text-[10px] font-semibold uppercase tracking-wider tf-text-muted px-2.5 pt-2">Найденные задачи</p>`;
+      matchedTasks.forEach((t) => {
+        const idx = window._cmdHandlers.push(() => window.tf.selectTask(t.id)) - 1;
+        html += `
+          <button type="button" onclick="window.tf.runCmd(${idx})"
+            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs tf-text tf-card-hover text-left transition">
+            <span class="truncate">${escapeHtml(t.title)}</span>
+            ${t.due_date ? `<span class="text-[10px] tf-text-muted shrink-0">${formatHumanDate(t.due_date)}</span>` : ''}
+          </button>`;
+      });
+    }
+
+    if (!html) {
+      html = `<p class="text-xs tf-text-muted text-center py-6">Ничего не найдено</p>`;
+    }
+    box.innerHTML = html;
+  }
+
+  // === ПОМОДОРО ===
   function updatePomoUI() {
     const mm = String(Math.floor(pomo.secondsLeft / 60)).padStart(2, '0');
     const ss = String(pomo.secondsLeft % 60).padStart(2, '0');
@@ -1254,9 +1913,7 @@
           pomo.running = false;
           if (pomo.mode === 'work' && pomo.taskId) {
             const t = state.tasks.find((x) => x.id === pomo.taskId);
-            if (t) {
-              await patchTaskOptimistic(t.id, { pomodoro_minutes: (t.pomodoro_minutes || 0) + 25 });
-            }
+            if (t) await patchTaskOptimistic(t.id, { pomodoro_minutes: (t.pomodoro_minutes || 0) + 25 });
           }
           NOTIFY.sendSystemNotification(
             pomo.mode === 'work' ? 'Помодоро завершен!' : 'Перерыв окончен!',
@@ -1271,6 +1928,7 @@
     updatePomoUI();
   }
 
+  // === ПИКЕР ИКОНОК ПРОЕКТА ===
   function initProjectModalPickers() {
     const picker = document.getElementById('project-icon-picker');
     picker.innerHTML = ICONS.projectIconKeys.map((key) => `
@@ -1298,21 +1956,46 @@
     const resolved = ICONS.resolveProjectIcon(iconKey);
     document.getElementById('project-icon-input').value = resolved;
     document.querySelectorAll('.proj-icon-opt').forEach((btn) => {
-      const active = btn.dataset.picon === resolved;
-      btn.classList.toggle('tf-accent-pill', active);
+      btn.classList.toggle('tf-accent-pill', btn.dataset.picon === resolved);
     });
   }
 
+  // === ГЛОБАЛЬНЫЕ ДЕЙСТВИЯ ===
   window.tf = {
     setTheme(id) { applyTheme(id); },
     setView(view) {
       state.currentView = view;
+      state.forceShowHint = false;
+      state.bulkMode = false;
+      state.selectedIds.clear();
       donePageSize = 50;
       closeMobileSidebar();
       renderAll();
     },
+    dismissSectionHint(key) {
+      STORE.dismissHint(key);
+      state.forceShowHint = false;
+      renderWorkspace();
+    },
+    runCmd(idx) {
+      closeCommandPalette();
+      if (window._cmdHandlers && window._cmdHandlers[idx]) window._cmdHandlers[idx]();
+    },
     loadMoreDone() {
       donePageSize += 50;
+      renderWorkspace();
+    },
+    onTaskRowClick(id) {
+      if (state.bulkMode) {
+        window.tf.toggleBulkSelect(id);
+        return;
+      }
+      window.tf.selectTask(id);
+    },
+    toggleBulkSelect(id) {
+      if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+      else state.selectedIds.add(id);
+      renderBulkBar();
       renderWorkspace();
     },
     selectTask(id) {
@@ -1321,10 +2004,17 @@
     },
     async toggleTaskDone(id, isDone) {
       const task = state.tasks.find((t) => t.id === id);
-      if (isDone && task && task.recurrence) {
+      if (!task) return;
+      const prevStatus = task.status;
+      const prevDate = task.due_date;
+
+      if (isDone && task.recurrence) {
         const nextDate = computeNextRecurrenceDate(task.due_date, task.recurrence);
         await patchTaskOptimistic(id, { due_date: nextDate, status: 'active', is_done: false });
-        NOTIFY.showToast('Повторяющаяся задача выполнена', `Следующий срок перенесен на ${formatHumanDate(nextDate)}`, id);
+        NOTIFY.showToast('Повторяющаяся задача выполнена', `Следующий срок: ${formatHumanDate(nextDate)}`, {
+          undoLabel: 'Отменить',
+          onUndo: () => patchTaskOptimistic(id, { due_date: prevDate, status: prevStatus, is_done: false })
+        });
         return;
       }
       await patchTaskOptimistic(id, {
@@ -1332,6 +2022,12 @@
         is_done: isDone,
         completed_at: isDone ? new Date().toISOString() : null
       });
+      if (isDone) {
+        NOTIFY.showToast('Задача выполнена', task.title, {
+          undoLabel: 'Вернуть',
+          onUndo: () => patchTaskOptimistic(id, { status: prevStatus, is_done: false, completed_at: null })
+        });
+      }
     },
     async snoozeTask(id, mins) {
       const d = new Date(Date.now() + mins * 60000);
@@ -1342,9 +2038,31 @@
     async setTaskToday(id) {
       await patchTaskOptimistic(id, { due_date: getTodayStr(), status: 'active' });
     },
+    async setTaskTomorrow(id) {
+      await patchTaskOptimistic(id, { due_date: getOffsetDateStr(1), status: 'active' });
+    },
+    async setTaskSomeday(id) {
+      await patchTaskOptimistic(id, { status: 'someday', due_date: null });
+    },
+    async rescheduleAllOverdue() {
+      const today = getTodayStr();
+      const overdue = state.tasks.filter((t) => !t.parent_id && t.status === 'active' && t.due_date && t.due_date < today);
+      for (const t of overdue) {
+        await patchTaskOptimistic(t.id, { due_date: today });
+      }
+      NOTIFY.showToast(`Перенесено задач: ${overdue.length}`, 'Все просроченные дела теперь на сегодня.');
+    },
     async moveToTrash(id) {
+      const task = state.tasks.find((t) => t.id === id);
+      const prevStatus = task ? task.status : 'active';
       await patchTaskOptimistic(id, { status: 'trash' });
       if (state.selectedTaskId === id) closeDetailPanel();
+      if (task) {
+        NOTIFY.showToast('Перемещено в корзину', task.title, {
+          undoLabel: 'Отменить',
+          onUndo: () => patchTaskOptimistic(id, { status: prevStatus })
+        });
+      }
     },
     async restoreTask(id) {
       await patchTaskOptimistic(id, { status: 'active', is_done: false });
@@ -1390,7 +2108,7 @@
     },
     onDragEnd(e) {
       e.currentTarget.classList.remove('dragging');
-      document.querySelectorAll('.kanban-col').forEach((c) => c.classList.remove('drag-over'));
+      document.querySelectorAll('.kanban-col, .matrix-quad').forEach((c) => c.classList.remove('drag-over'));
     },
     onDragOver(e) {
       e.preventDefault();
@@ -1407,6 +2125,19 @@
       state.draggedTaskId = null;
       await patchTaskOptimistic(tid, { project_id: projectId, section_id: sectionId || null });
     },
+    async onDropToMatrix(e, quadId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (!state.draggedTaskId) return;
+      const tid = state.draggedTaskId;
+      state.draggedTaskId = null;
+      const today = getTodayStr();
+      const nextWeek = getOffsetDateStr(5);
+      if (quadId === 'do') await patchTaskOptimistic(tid, { due_date: today, priority: 3, is_important: true });
+      else if (quadId === 'schedule') await patchTaskOptimistic(tid, { due_date: nextWeek, priority: 2, is_important: false });
+      else if (quadId === 'delegate') await patchTaskOptimistic(tid, { due_date: today, priority: 1, is_important: false });
+      else if (quadId === 'eliminate') await patchTaskOptimistic(tid, { due_date: null, priority: 0, is_important: false });
+    },
     shiftCalendar(delta) {
       if (delta === 0) {
         const now = new Date();
@@ -1416,24 +2147,8 @@
       }
       renderWorkspace();
     },
-    async quickAddOnDate(dateStr) {
-      const title = prompt(`Новая задача на ${formatHumanDate(dateStr)} (${dateStr}):`);
-      if (!title || !title.trim()) return;
-      const parsed = parseSmartInput(title.trim());
-      const newTask = {
-        id: STORE.generateUUID(),
-        user_id: currentUserId,
-        title: parsed.title || title.trim(),
-        due_date: dateStr,
-        due_time: parsed.dueTime,
-        priority: parsed.priority || 0,
-        tags: parsed.tags,
-        checklist: [],
-        status: 'active',
-        created_at: new Date().toISOString()
-      };
-      state.tasks.unshift(newTask);
-      await commitMutation({ table: 'tasks', op: 'insert', recordId: newTask.id, payload: newTask });
+    quickAddOnDate(dateStr) {
+      openCreateTaskModal({ dueDate: dateStr });
     },
     async toggleHabitLog(habitId, logDate) {
       const existing = state.habitLogs.find((l) => l.habit_id === habitId && l.log_date === logDate);
@@ -1478,33 +2193,214 @@
     }
   };
 
+  // === ОБРАБОТЧИКИ АВТОРИЗАЦИИ И РЕГИСТРАЦИИ ===
+  document.querySelectorAll('.auth-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setAuthTab(btn.dataset.authTab));
+  });
+  document.getElementById('forgot-pass-link').addEventListener('click', () => setAuthTab('reset'));
+  document.getElementById('back-to-login-btn').addEventListener('click', () => setAuthTab('login'));
+
+  document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById(btn.dataset.togglePass);
+      if (!inp) return;
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.innerHTML = ICONS.render(isPass ? 'eyeOff' : 'eye', 'w-4 h-4');
+    });
+  });
+
   document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const errEl = document.getElementById('auth-error');
-    errEl.classList.add('hidden');
-    const { error } = await sb.auth.signInWithPassword({
-      email: document.getElementById('email').value.trim(),
-      password: document.getElementById('password').value
-    });
-    if (error) {
-      errEl.textContent = 'Ошибка входа: ' + error.message;
-      errEl.classList.remove('hidden');
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) showAuthMessage('Ошибка входа: ' + error.message, true);
+  });
+
+  document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    const password2 = document.getElementById('reg-password2').value;
+    const seedDemo = document.getElementById('reg-seed-demo').checked;
+
+    if (password !== password2) {
+      showAuthMessage('Пароли не совпадают.', true);
+      return;
     }
+
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { name } }
+    });
+
+    if (error) {
+      showAuthMessage('Ошибка регистрации: ' + error.message, true);
+      return;
+    }
+
+    if (data?.session && data?.user) {
+      if (seedDemo) await seedStarterWorkspace(data.user.id);
+      startApp(data.user);
+    } else {
+      showAuthMessage('Аккаунт создан! Проверь почту для подтверждения или войди во вкладке «Вход».', false);
+      setAuthTab('login');
+      document.getElementById('login-email').value = email;
+    }
+  });
+
+  document.getElementById('reset-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('reset-email').value.trim();
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+    if (error) showAuthMessage('Ошибка: ' + error.message, true);
+    else showAuthMessage('Письмо со ссылкой для сброса пароля отправлено на ' + email, false);
   });
 
   document.getElementById('logout-btn').addEventListener('click', () => sb && sb.auth.signOut());
 
+  // === ОБРАБОТЧИКИ НАВИГАЦИИ И МОДАЛКИ СОЗДАНИЯ ЗАДАЧИ ===
   document.querySelectorAll('.nav-btn, .mobile-nav-btn[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => window.tf.setView(btn.dataset.view));
   });
 
+  document.getElementById('fab-add-btn').addEventListener('click', () => openCreateTaskModal({}));
+  document.getElementById('close-create-modal-btn').addEventListener('click', closeCreateTaskModal);
+  document.getElementById('cancel-create-modal-btn').addEventListener('click', closeCreateTaskModal);
+
+  document.getElementById('toggle-hint-btn').addEventListener('click', () => {
+    state.forceShowHint = !state.forceShowHint;
+    renderWorkspace();
+  });
+
+  // Живой парсер в модальном окне создания задачи
+  const modalTitleInput = document.getElementById('modal-task-title');
+  const modalSmartPreview = document.getElementById('modal-smart-preview');
+  modalTitleInput.addEventListener('input', () => {
+    const p = parseSmartInput(modalTitleInput.value);
+    const pills = [];
+    if (p.dueDate) pills.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded tf-accent-pill">${ICONS.render('calendar', 'w-3 h-3')} ${formatHumanDate(p.dueDate)}</span>`);
+    if (p.dueTime) pills.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded tf-accent-pill">${ICONS.render('clock', 'w-3 h-3')} ${p.dueTime}</span>`);
+    if (p.recurrence) pills.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-500/15 text-violet-400">${ICONS.render('repeat', 'w-3 h-3')} ${RECURRENCE_LABELS[p.recurrence]}</span>`);
+    if (p.priority) pills.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">${ICONS.render('flag', 'w-3 h-3')} !${p.priority}</span>`);
+    p.tags.forEach((tg) => pills.push(`<span class="px-2 py-0.5 rounded tf-elevated text-sky-400">#${escapeHtml(tg)}</span>`));
+    if (pills.length) {
+      modalSmartPreview.innerHTML = pills.join('');
+      modalSmartPreview.classList.remove('hidden');
+    } else {
+      modalSmartPreview.classList.add('hidden');
+    }
+  });
+
+  document.querySelectorAll('.modal-date-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.modalDate;
+      const dateInput = document.getElementById('modal-task-date');
+      const modal = document.getElementById('create-task-modal');
+      modal.dataset.someday = '0';
+      if (mode === 'today') dateInput.value = getTodayStr();
+      else if (mode === 'tomorrow') dateInput.value = getOffsetDateStr(1);
+      else if (mode === 'nextweek') dateInput.value = getOffsetDateStr(7);
+      else if (mode === 'someday') {
+        dateInput.value = '';
+        modal.dataset.someday = '1';
+      }
+    });
+  });
+
+  document.getElementById('create-task-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = modalTitleInput.value.trim();
+    if (!raw || !currentUserId) return;
+
+    const p = parseSmartInput(raw);
+    const modal = document.getElementById('create-task-modal');
+    const projectId = document.getElementById('modal-task-project').value || null;
+    const dueDate = p.dueDate || document.getElementById('modal-task-date').value || null;
+    const dueTime = p.dueTime || document.getElementById('modal-task-time').value || null;
+    const recurrence = p.recurrence || document.getElementById('modal-task-recurrence').value || '';
+    const deadline = document.getElementById('modal-task-deadline').value || null;
+    const priority = p.priority !== null ? p.priority : parseInt(document.getElementById('modal-task-priority').value, 10);
+    const notes = document.getElementById('modal-task-notes').value.trim();
+    const isSomeday = p.isSomeday || modal.dataset.someday === '1';
+
+    const newTask = {
+      id: STORE.generateUUID(),
+      user_id: currentUserId,
+      title: p.title || raw,
+      notes,
+      project_id: projectId,
+      due_date: dueDate,
+      due_time: dueTime,
+      deadline,
+      recurrence,
+      priority,
+      tags: p.tags,
+      checklist: [],
+      status: isSomeday ? 'someday' : 'active',
+      is_important: priority === 3,
+      created_at: new Date().toISOString()
+    };
+
+    closeCreateTaskModal();
+    state.tasks.unshift(newTask);
+    await commitMutation({ table: 'tasks', op: 'insert', recordId: newTask.id, payload: newTask });
+  });
+
+  // === МАССОВЫЕ ДЕЙСТВИЯ ===
+  document.getElementById('bulk-mode-btn').addEventListener('click', () => {
+    state.bulkMode = !state.bulkMode;
+    state.selectedIds.clear();
+    renderBulkBar();
+    renderWorkspace();
+  });
+  document.getElementById('bulk-cancel-btn').addEventListener('click', () => {
+    state.bulkMode = false;
+    state.selectedIds.clear();
+    renderBulkBar();
+    renderWorkspace();
+  });
+  document.getElementById('bulk-select-all').addEventListener('click', () => {
+    getFilteredTasksForCurrentView().forEach((t) => state.selectedIds.add(t.id));
+    renderBulkBar();
+    renderWorkspace();
+  });
+  document.getElementById('bulk-today-btn').addEventListener('click', async () => {
+    const today = getTodayStr();
+    const ids = Array.from(state.selectedIds);
+    state.bulkMode = false;
+    state.selectedIds.clear();
+    for (const id of ids) await patchTaskOptimistic(id, { due_date: today, status: 'active' });
+  });
+  document.getElementById('bulk-done-btn').addEventListener('click', async () => {
+    const ids = Array.from(state.selectedIds);
+    state.bulkMode = false;
+    state.selectedIds.clear();
+    for (const id of ids) await window.tf.toggleTaskDone(id, true);
+  });
+  document.getElementById('bulk-trash-btn').addEventListener('click', async () => {
+    const ids = Array.from(state.selectedIds);
+    state.bulkMode = false;
+    state.selectedIds.clear();
+    for (const id of ids) await patchTaskOptimistic(id, { status: 'trash' });
+  });
+
+  // === КОМАНДНАЯ ПАЛИТРА ===
+  document.getElementById('cmd-open-btn').addEventListener('click', openCommandPalette);
+  document.getElementById('cmd-input').addEventListener('input', (e) => renderCommandResults(e.target.value));
+  document.getElementById('cmd-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'cmd-modal') closeCommandPalette();
+  });
+
+  // === ТЕМЫ, УВЕДОМЛЕНИЯ, ЭКСПОРТ/ИМПОРТ ===
   document.getElementById('theme-modal-btn').addEventListener('click', () => {
     renderThemesModal();
     document.getElementById('theme-modal').classList.remove('hidden');
   });
-  document.getElementById('theme-close-btn').addEventListener('click', () => {
-    document.getElementById('theme-modal').classList.add('hidden');
-  });
+  document.getElementById('theme-close-btn').addEventListener('click', () => document.getElementById('theme-modal').classList.add('hidden'));
 
   const notifyModal = document.getElementById('notify-modal');
   document.getElementById('notify-btn').addEventListener('click', async () => {
@@ -1517,15 +2413,11 @@
   document.getElementById('notify-enable-btn').addEventListener('click', async () => {
     const res = await NOTIFY.requestPermission();
     await updateNotifyModalUI();
-    if (res === 'granted') {
-      NOTIFY.sendSystemNotification('Уведомления TaskFlow включены', 'Напоминания по задачам теперь активны.');
-    } else if (res === 'denied') {
-      NOTIFY.showToast('Уведомления заблокированы', 'Разреши уведомления в настройках браузера слева от адресной строки.');
-    }
+    if (res === 'granted') NOTIFY.sendSystemNotification('Уведомления TaskFlow включены', 'Напоминания по задачам активны.');
   });
 
   document.getElementById('notify-test-btn').addEventListener('click', () => {
-    NOTIFY.sendSystemNotification('Проверка TaskFlow Pro', 'Звук и системное уведомление работают отлично!');
+    NOTIFY.sendSystemNotification('Проверка TaskFlow Pro', 'Звук и системное уведомление работают!');
   });
 
   document.getElementById('vapid-gen-btn').addEventListener('click', async () => {
@@ -1535,17 +2427,14 @@
     document.getElementById('vapid-priv-val').textContent = pair.privateKey;
     document.getElementById('vapid-priv-box').classList.remove('hidden');
   });
-
-  document.getElementById('vapid-pub-input').addEventListener('input', (e) => {
-    NOTIFY.setVapidPublicKey(e.target.value);
-  });
+  document.getElementById('vapid-pub-input').addEventListener('input', (e) => NOTIFY.setVapidPublicKey(e.target.value));
 
   document.getElementById('push-subscribe-btn').addEventListener('click', async () => {
     try {
       NOTIFY.setVapidPublicKey(document.getElementById('vapid-pub-input').value);
       await NOTIFY.subscribeBackgroundPush(sb, currentUserId);
       await updateNotifyModalUI();
-      NOTIFY.showToast('Фоновые Push подключены', 'Устройство зарегистрировано для получения пушей при закрытом окне.');
+      NOTIFY.showToast('Фоновые Push подключены', 'Устройство зарегистрировано.');
     } catch (err) {
       NOTIFY.showToast('Не удалось подключить Push', err.message || String(err));
     }
@@ -1569,12 +2458,59 @@
     URL.revokeObjectURL(url);
   });
 
+  document.getElementById('import-json-input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !currentUserId) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+      if (!tasks.length) {
+        NOTIFY.showToast('Файл пуст', 'В выбранном JSON нет задач для импорта.');
+        return;
+      }
+      for (const rawT of tasks) {
+        if (!rawT.title) continue;
+        const cleanTask = {
+          id: STORE.generateUUID(),
+          user_id: currentUserId,
+          title: rawT.title,
+          notes: rawT.notes || '',
+          due_date: rawT.due_date || null,
+          due_time: rawT.due_time || null,
+          deadline: rawT.deadline || null,
+          priority: rawT.priority || 0,
+          tags: Array.isArray(rawT.tags) ? rawT.tags : [],
+          checklist: Array.isArray(rawT.checklist) ? rawT.checklist : [],
+          status: rawT.status === 'trash' ? 'active' : (rawT.status || 'active'),
+          created_at: new Date().toISOString()
+        };
+        state.tasks.unshift(cleanTask);
+        await STORE.enqueueMutation(currentUserId, { table: 'tasks', op: 'insert', recordId: cleanTask.id, payload: cleanTask });
+      }
+      await persistLocalSnapshot();
+      renderAll();
+      flushSyncQueue();
+      NOTIFY.showToast('Импорт завершен', `Загружено задач: ${tasks.length}`);
+    } catch {
+      NOTIFY.showToast('Ошибка импорта', 'Некорректный JSON-файл.');
+    }
+    e.target.value = '';
+  });
+
+  document.getElementById('reset-hints-btn').addEventListener('click', () => {
+    STORE.resetAllHints();
+    notifyModal.classList.add('hidden');
+    renderWorkspace();
+    NOTIFY.showToast('Подсказки восстановлены', 'Информационные карточки снова видны в разделах.');
+  });
+
   document.getElementById('force-sync-btn').addEventListener('click', async () => {
     await flushSyncQueue();
     await loadAllData();
-    NOTIFY.showToast('Синхронизация завершена', 'Данные в IndexedDB и Supabase актуальны.');
+    NOTIFY.showToast('Синхронизация завершена', 'Данные актуальны.');
   });
 
+  // === СПИСОК / КАНБАН, ПОМОДОРО, ПОИСК, ПРОЕКТЫ, ДЕТАЛИ ===
   async function setProjectViewMode(mode) {
     if (!state.currentView.startsWith('project:')) return;
     const pid = state.currentView.split(':')[1];
@@ -1600,6 +2536,23 @@
     document.getElementById('pomo-widget').classList.remove('hidden');
     setPomoMode('work');
     togglePomoRun();
+  });
+
+  document.getElementById('detail-dup-btn').addEventListener('click', async () => {
+    const task = state.tasks.find((t) => t.id === state.selectedTaskId);
+    if (!task) return;
+    const copyTask = {
+      ...task,
+      id: STORE.generateUUID(),
+      title: task.title + ' (копия)',
+      status: 'active',
+      is_done: false,
+      completed_at: null,
+      created_at: new Date().toISOString()
+    };
+    state.tasks.unshift(copyTask);
+    await commitMutation({ table: 'tasks', op: 'insert', recordId: copyTask.id, payload: copyTask });
+    NOTIFY.showToast('Задача продублирована', copyTask.title);
   });
 
   function openMobileSidebar() {
@@ -1636,67 +2589,6 @@
   document.getElementById('priority-filter').addEventListener('change', (e) => {
     state.priorityFilter = e.target.value;
     renderWorkspace();
-  });
-
-  const quickInput = document.getElementById('quick-input');
-  const smartPreview = document.getElementById('smart-preview');
-  quickInput.addEventListener('input', () => {
-    const p = parseSmartInput(quickInput.value);
-    const pills = [];
-    if (p.dueDate) pills.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded tf-accent-pill">${ICONS.render('calendar', 'w-3 h-3')} ${formatHumanDate(p.dueDate)}</span>`);
-    if (p.dueTime) pills.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded tf-accent-pill">${ICONS.render('clock', 'w-3 h-3')} ${p.dueTime}</span>`);
-    if (p.recurrence) pills.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-violet-500/15 text-violet-400">${ICONS.render('repeat', 'w-3 h-3')} ${RECURRENCE_LABELS[p.recurrence]}</span>`);
-    if (p.priority) pills.push(`<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">${ICONS.render('flag', 'w-3 h-3')} !${p.priority}</span>`);
-    p.tags.forEach((tg) => pills.push(`<span class="px-2 py-0.5 rounded tf-elevated text-sky-400">#${escapeHtml(tg)}</span>`));
-    if (pills.length) { smartPreview.innerHTML = pills.join(''); smartPreview.classList.remove('hidden'); }
-    else smartPreview.classList.add('hidden');
-  });
-
-  document.getElementById('quick-today-btn').addEventListener('click', () => {
-    const dateInput = document.getElementById('quick-date');
-    const today = getTodayStr();
-    dateInput.value = dateInput.value === today ? '' : today;
-  });
-
-  document.getElementById('quick-add-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const raw = quickInput.value.trim();
-    if (!raw || !currentUserId) return;
-    const p = parseSmartInput(raw);
-
-    const projectId = document.getElementById('quick-project').value || null;
-    const dueDate = p.dueDate || document.getElementById('quick-date').value || (state.currentView === 'today' ? getTodayStr() : null);
-    const dueTime = p.dueTime || document.getElementById('quick-time').value || null;
-    const recurrence = p.recurrence || document.getElementById('quick-recurrence').value || '';
-    const priority = p.priority !== null ? p.priority : parseInt(document.getElementById('quick-priority').value, 10);
-    const status = (p.isSomeday || state.currentView === 'someday') ? 'someday' : 'active';
-
-    const newTask = {
-      id: STORE.generateUUID(),
-      user_id: currentUserId,
-      title: p.title || raw,
-      project_id: projectId,
-      due_date: dueDate,
-      due_time: dueTime,
-      recurrence,
-      priority,
-      tags: p.tags,
-      checklist: [],
-      notes: '',
-      status,
-      is_important: priority === 3,
-      created_at: new Date().toISOString()
-    };
-
-    quickInput.value = '';
-    smartPreview.classList.add('hidden');
-    document.getElementById('quick-date').value = '';
-    document.getElementById('quick-time').value = '';
-    document.getElementById('quick-recurrence').value = '';
-    document.getElementById('quick-priority').value = '0';
-
-    state.tasks.unshift(newTask);
-    await commitMutation({ table: 'tasks', op: 'insert', recordId: newTask.id, payload: newTask });
   });
 
   document.getElementById('add-section-btn').addEventListener('click', async () => {
@@ -1791,6 +2683,7 @@
     }
   });
 
+  // События правой панели деталей
   document.getElementById('close-detail-btn').addEventListener('click', closeDetailPanel);
   document.getElementById('detail-done-cb').addEventListener('change', (e) => {
     if (state.selectedTaskId) window.tf.toggleTaskDone(state.selectedTaskId, e.target.checked);
@@ -1878,16 +2771,30 @@
     else window.tf.moveToTrash(state.selectedTaskId);
   });
 
+  // Глобальные горячие клавиши
   document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName) || '';
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
     if (e.key === 'Escape') {
+      closeCreateTaskModal();
+      closeCommandPalette();
       document.getElementById('theme-modal').classList.add('hidden');
       document.getElementById('project-modal').classList.add('hidden');
       document.getElementById('notify-modal').classList.add('hidden');
       if (state.selectedTaskId) closeDetailPanel();
+      return;
     }
+
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
-      quickInput.focus();
+      if (currentUserId) openCommandPalette();
+      return;
+    }
+
+    if (!isTyping && currentUserId && (e.key.toLowerCase() === 'n' || e.key === '+')) {
+      e.preventDefault();
+      openCreateTaskModal({});
     }
   });
 

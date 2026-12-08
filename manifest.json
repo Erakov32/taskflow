@@ -1,31 +1,36 @@
 {
-  "name": "TaskFlow Pro — Планировщик задач",
+  "name": "TaskFlow Pro — Осознанный планировщик",
   "short_name": "TaskFlow",
-  "description": "Таск-менеджер с Канбаном, календарем, Помодоро, привычками и уведомлениями",
+  "description": "Кроссплатформенный планировщик: GTD, Канбан, Календарь, Матрица Эйзенхауэра, Привычки и Помодоро",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#020617",
-  "theme_color": "#0f172a",
-  "icons": [
+  "background_color": "#060a14",
+  "theme_color": "#0c1222",
+  "shortcuts": [
     {
-      "src": "./icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+      "name": "Новая задача",
+      "short_name": "Добавить",
+      "url": "./index.html#new-task",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "name": "План на сегодня",
+      "short_name": "Сегодня",
+      "url": "./index.html#today",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "name": "Входящие",
+      "short_name": "Входящие",
+      "url": "./index.html#inbox",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
     }
+  ],
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

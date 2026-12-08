@@ -2,6 +2,7 @@
 window.TFStorage = (() => {
   const DB_NAME = 'TaskFlowProLocalDB';
   const DB_VERSION = 1;
+  const HINTS_KEY = 'tf_dismissed_hints_v5';
   let dbPromise = null;
 
   function openDB() {
@@ -33,9 +34,7 @@ window.TFStorage = (() => {
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => resolve(null);
       });
-    } catch {
-      return null;
-    }
+    } catch { return null; }
   }
 
   async function saveSnapshot(userId, data) {
@@ -87,9 +86,7 @@ window.TFStorage = (() => {
         req.onsuccess = () => resolve(req.result || []);
         req.onerror = () => resolve([]);
       });
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   }
 
   async function removeQueueItem(qid) {
@@ -102,6 +99,21 @@ window.TFStorage = (() => {
         tx.onerror = () => resolve();
       });
     } catch {}
+  }
+
+  function getDismissedHints() {
+    try { return new Set(JSON.parse(localStorage.getItem(HINTS_KEY) || '[]')); }
+    catch { return new Set(); }
+  }
+
+  function dismissHint(viewKey) {
+    const s = getDismissedHints();
+    s.add(viewKey);
+    try { localStorage.setItem(HINTS_KEY, JSON.stringify(Array.from(s))); } catch {}
+  }
+
+  function resetAllHints() {
+    try { localStorage.removeItem(HINTS_KEY); } catch {}
   }
 
   function generateUUID() {
@@ -119,6 +131,9 @@ window.TFStorage = (() => {
     enqueueMutation,
     getQueue,
     removeQueueItem,
+    getDismissedHints,
+    dismissHint,
+    resetAllHints,
     generateUUID
   };
 })();
