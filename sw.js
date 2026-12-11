@@ -7,8 +7,11 @@ const APP_SHELL = [
   './js/icons.js',
   './js/storage.js',
   './js/notifications.js',
+  './js/native-bridge.js',
   './js/app.js',
   './manifest.json',
+  './vendor/tailwindcss.js',
+  './vendor/supabase-js@2.js',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png'
