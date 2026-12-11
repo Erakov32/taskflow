@@ -494,6 +494,8 @@
     updateNotifyModalUI();
 
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Экспорт клиента для нативной обёртки (js/native-bridge.js)
+    window.TFBridgeSupabase = sb;
     const { data: { session } } = await sb.auth.getSession();
 
     if (session) startApp(session.user);
@@ -2190,6 +2192,17 @@
       const task = state.tasks.find((t) => t.id === state.selectedTaskId);
       if (!task) return;
       await updateSelectedTask({ checklist: (task.checklist || []).filter((_, i) => i !== idx) });
+    },
+    // Снимок данных для экспорта (используется js/native-bridge.js в APK)
+    getExportDump() {
+      return {
+        exportedAt: new Date().toISOString(),
+        projects: state.projects,
+        sections: state.sections,
+        tasks: state.tasks,
+        habits: state.habits,
+        habitLogs: state.habitLogs
+      };
     }
   };
 
@@ -2440,7 +2453,7 @@
     }
   });
 
-  document.getElementById('export-json-btn').addEventListener('click', () => {
+  document.getElementById('export-json-btn').addEventListener('click', async () => {
     const dump = {
       exportedAt: new Date().toISOString(),
       projects: state.projects,
@@ -2449,11 +2462,17 @@
       habits: state.habits,
       habitLogs: state.habitLogs
     };
+    const filename = `taskflow-backup-${getTodayStr()}.json`;
+    // В APK — Filesystem+Share, в браузере — blob-download (внутри TFExportJson)
+    if (window.TFExportJson) {
+      await window.TFExportJson(JSON.stringify(dump, null, 2), filename);
+      return;
+    }
     const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `taskflow-backup-${getTodayStr()}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
   });

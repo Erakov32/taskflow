@@ -1,0 +1,76 @@
+{
+  "name": "TaskFlow Pro — Осознанный планировщик",
+  "short_name": "TaskFlow",
+  "description": "Кроссплатформенный планировщик: GTD, Канбан, Календарь, Матрица Эйзенхауэра, Привычки и Помодоро",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060a14",
+  "theme_color": "#0c1222",
+  "categories": [
+    "productivity",
+    "health-fitness",
+    "lifestyle"
+  ],
+  "lang": "ru-RU",
+  "dir": "ltr",
+  "shortcuts": [
+    {
+      "name": "Новая задача",
+      "short_name": "Добавить",
+      "description": "Создать новую задачу",
+      "url": "./index.html#new-task",
+      "icons": [
+        { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "План на сегодня",
+      "short_name": "Сегодня",
+      "description": "План задач на сегодня",
+      "url": "./index.html#today",
+      "icons": [
+        { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    },
+    {
+      "name": "Входящие",
+      "short_name": "Входящие",
+      "description": "Все невыполненные задачи",
+      "url": "./index.html#inbox",
+      "icons": [
+        { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/mobile-1.png",
+      "sizes": "1080x2340",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "TaskFlow Pro — Вид сегодня"
+    }
+  ]
+}
