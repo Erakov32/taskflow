@@ -257,7 +257,7 @@
   async function commitMutation(mutation) {
     if (!currentUserId) return;
     await persistLocalSnapshot();
-    renderAll();
+    renderAfterEdit(); // update sidebar + detail panel only, skip workspace to prevent flicker
     await STORE.enqueueMutation(currentUserId, mutation);
     await updateSyncIndicator();
     flushSyncQueue();
@@ -494,6 +494,8 @@
     updateNotifyModalUI();
 
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Экспорт клиента для нативной обёртки (js/native-bridge.js)
+    window.TFBridgeSupabase = sb;
     const { data: { session } } = await sb.auth.getSession();
 
     if (session) startApp(session.user);
@@ -719,6 +721,18 @@
     syncProjectSelects();
     renderBulkBar();
     renderWorkspace();
+    if (state.selectedTaskId) {
+      const stillExists = state.tasks.find((t) => t.id === state.selectedTaskId);
+      if (stillExists) renderDetailPanel(stillExists);
+      else closeDetailPanel();
+    }
+  }
+
+  // === ЧАСТИЧНЫЙ РЕНДЕР (без перерисовки списка задач — предотвращает мигание) ===
+  function renderAfterEdit() {
+    renderSidebar();
+    syncProjectSelects();
+    renderBulkBar();
     if (state.selectedTaskId) {
       const stillExists = state.tasks.find((t) => t.id === state.selectedTaskId);
       if (stillExists) renderDetailPanel(stillExists);
@@ -2094,6 +2108,7 @@
       };
       state.tasks.unshift(newTask);
       await commitMutation({ table: 'tasks', op: 'insert', recordId: newTask.id, payload: newTask });
+      renderWorkspace(); // show new task in list
     },
     async deleteSection(secId) {
       if (!confirm('Удалить секцию? Задачи останутся в проекте без секции.')) return;
@@ -2190,6 +2205,17 @@
       const task = state.tasks.find((t) => t.id === state.selectedTaskId);
       if (!task) return;
       await updateSelectedTask({ checklist: (task.checklist || []).filter((_, i) => i !== idx) });
+    },
+    // Снимок данных для экспорта (используется js/native-bridge.js в APK)
+    getExportDump() {
+      return {
+        exportedAt: new Date().toISOString(),
+        projects: state.projects,
+        sections: state.sections,
+        tasks: state.tasks,
+        habits: state.habits,
+        habitLogs: state.habitLogs
+      };
     }
   };
 
@@ -2348,6 +2374,7 @@
     closeCreateTaskModal();
     state.tasks.unshift(newTask);
     await commitMutation({ table: 'tasks', op: 'insert', recordId: newTask.id, payload: newTask });
+    renderWorkspace(); // show new task in list after mutation
   });
 
   // === МАССОВЫЕ ДЕЙСТВИЯ ===
@@ -2440,7 +2467,7 @@
     }
   });
 
-  document.getElementById('export-json-btn').addEventListener('click', () => {
+  document.getElementById('export-json-btn').addEventListener('click', async () => {
     const dump = {
       exportedAt: new Date().toISOString(),
       projects: state.projects,
@@ -2449,11 +2476,17 @@
       habits: state.habits,
       habitLogs: state.habitLogs
     };
+    const filename = `taskflow-backup-${getTodayStr()}.json`;
+    // В APK — Filesystem+Share, в браузере — blob-download (внутри TFExportJson)
+    if (window.TFExportJson) {
+      await window.TFExportJson(JSON.stringify(dump, null, 2), filename);
+      return;
+    }
     const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `taskflow-backup-${getTodayStr()}.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
   });
@@ -2552,6 +2585,7 @@
     };
     state.tasks.unshift(copyTask);
     await commitMutation({ table: 'tasks', op: 'insert', recordId: copyTask.id, payload: copyTask });
+    renderWorkspace(); // show duplicated task in list
     NOTIFY.showToast('Задача продублирована', copyTask.title);
   });
 
@@ -2725,7 +2759,8 @@
     const notes = e.target.value;
     notesSaveTimer = setTimeout(() => updateSelectedTask({ notes }), 450);
   });
-  document.getElementById('detail-tag-input').addEventListener('keydown', (e) => {
+  const tagInput = document.getElementById('detail-tag-input');
+  tagInput.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     const raw = e.target.value.trim().replace(/^#/, '').toLowerCase();
@@ -2734,16 +2769,40 @@
     if (!task) return;
     e.target.value = '';
     updateSelectedTask({ tags: Array.from(new Set([...(task.tags || []), raw])) });
+    renderWorkspace(); // update tag display in task list
   });
-  document.getElementById('new-checklist-input').addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    const text = e.target.value.trim();
-    if (!text) return;
+  // Blur: добавляем тег при потере фокуса (для мобильных)
+  tagInput.addEventListener('blur', () => {
+    const raw = tagInput.value.trim().replace(/^#/, '').toLowerCase();
+    if (!raw) return;
     const task = state.tasks.find((t) => t.id === state.selectedTaskId);
     if (!task) return;
-    e.target.value = '';
+    tagInput.value = '';
+    updateSelectedTask({ tags: Array.from(new Set([...(task.tags || []), raw])) });
+    renderWorkspace(); // update tag display in task list
+  });
+  const checklistInput = document.getElementById('new-checklist-input');
+
+  function addChecklistItem() {
+    const text = checklistInput.value.trim();
+    if (!text) return false;
+    const task = state.tasks.find((t) => t.id === state.selectedTaskId);
+    if (!task) return false;
+    checklistInput.value = '';
     updateSelectedTask({ checklist: [...(task.checklist || []), { text, done: false }] });
+    return true;
+  }
+
+  checklistInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (addChecklistItem()) renderWorkspace(); // update checklist progress badge in task list
+    }
+  });
+
+  // Blur: добавляем пункт когда пользователь уходит с поля (нажатие "Готово" на мобильной клавиатуре)
+  checklistInput.addEventListener('blur', () => {
+    if (addChecklistItem()) renderWorkspace(); // update checklist progress badge in task list
   });
   document.getElementById('new-subtask-input').addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter') return;
@@ -2763,6 +2822,7 @@
     };
     state.tasks.unshift(newSub);
     await commitMutation({ table: 'tasks', op: 'insert', recordId: newSub.id, payload: newSub });
+    renderWorkspace(); // show new subtask in list
   });
   document.getElementById('detail-delete-btn').addEventListener('click', () => {
     if (!state.selectedTaskId) return;
