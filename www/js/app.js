@@ -117,6 +117,38 @@
     taskId: null
   };
 
+  // === ТАЙМЕР ТРЕКИНГА ВРЕМЕНИ (как в Toggle) ===
+  let timerState = {
+    running: false,
+    startTime: null,
+    elapsedMs: 0,
+    taskId: null,
+    intervalId: null
+  };
+
+  function formatTimeSpent(minutes) {
+    if (!minutes || minutes <= 0) return '';
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h > 0) return `${h}ч ${m}м`;
+    return `${m}м`;
+  }
+
+  function formatElapsedMs(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const s = String(totalSec % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function formatElapsedShort(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
   let notesSaveTimer = null;
 
   // === УТИЛИТЫ ===
@@ -1362,6 +1394,7 @@
             </span>` : ''}
           ${t.recurrence ? `<span class="text-[10px] tf-text-muted inline-flex items-center">${ICONS.render('repeat', 'w-3 h-3')}</span>` : ''}
           ${checklist.length ? `<span class="text-[10px] tf-text-muted inline-flex items-center gap-0.5">${ICONS.render('checkSquare', 'w-3 h-3')} ${doneChecks}/${checklist.length}</span>` : ''}
+          ${t.time_spent > 0 ? `<span class="text-[10px] tf-text-muted inline-flex items-center gap-0.5">${ICONS.render('clock', 'w-3 h-3')} ${formatTimeSpent(t.time_spent)}</span>` : ''}
           ${(t.tags || []).map((tg) => `<span class="text-[10px] text-sky-400">#${escapeHtml(tg)}</span>`).join('')}
         </div>
       </div>
@@ -1699,6 +1732,7 @@
                 <span>${escapeHtml(proj.title)}</span>
               </span>` : ''}
             ${t.notes ? `<span class="inline-flex items-center tf-text-muted">${ICONS.render('fileText', 'w-3.5 h-3.5')}</span>` : ''}
+            ${t.time_spent > 0 ? `<span class="inline-flex items-center gap-0.5 text-[11px] tf-text-muted">${ICONS.render('clock', 'w-3 h-3')} ${formatTimeSpent(t.time_spent)}</span>` : ''}
             ${checklist.length ? `<span class="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded tf-elevated tf-text-muted">${ICONS.render('checkSquare', 'w-3 h-3')} ${doneChecks}/${checklist.length}</span>` : ''}
             ${subtasks.length ? `<span class="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded tf-elevated tf-text-muted">${ICONS.render('cornerDownRight', 'w-3 h-3')} ${doneSubtasks}/${subtasks.length}</span>` : ''}
             ${tagsHtml}
@@ -1788,7 +1822,8 @@
 
     const created = task.created_at ? new Date(task.created_at).toLocaleDateString('ru-RU') : '';
     const pomoMin = task.pomodoro_minutes ? ` • Помодоро: ${task.pomodoro_minutes} мин` : '';
-    document.getElementById('detail-meta-footer').textContent = `Создано: ${created}${pomoMin}`;
+    const timeSpent = task.time_spent > 0 ? ` • Затрачено: ${formatTimeSpent(task.time_spent)}` : '';
+    document.getElementById('detail-meta-footer').textContent = `Создано: ${created}${pomoMin}${timeSpent}`;
   }
 
   function closeDetailPanel() {
@@ -1942,6 +1977,141 @@
     updatePomoUI();
   }
 
+  // === ТАЙМЕР ТРЕКИНГА ВРЕМЕНИ (как в Toggle) ===
+  function updateTimerUI() {
+    const display = document.getElementById('timer-display');
+    const miniDisplay = document.getElementById('timer-mini-display');
+    const elapsedMin = document.getElementById('timer-elapsed-min');
+    const startBtn = document.getElementById('timer-start-btn');
+    const taskLabel = document.getElementById('timer-task-label');
+
+    if (display) display.textContent = formatElapsedMs(timerState.elapsedMs);
+    if (miniDisplay) miniDisplay.textContent = formatElapsedShort(timerState.elapsedMs);
+
+    if (startBtn) {
+      if (timerState.running) {
+        startBtn.innerHTML = `${ICONS.render('pause', 'w-3.5 h-3.5')}<span>Стоп</span>`;
+        startBtn.className = 'flex-1 py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-xs font-medium text-rose-400 inline-flex items-center justify-center gap-1.5 hover:bg-rose-500/30 transition';
+      } else {
+        startBtn.innerHTML = `${ICONS.render('play', 'w-3.5 h-3.5')}<span>Старт</span>`;
+        startBtn.className = 'flex-1 py-2 rounded-xl bg-sky-500/20 border border-sky-500/40 text-xs font-medium text-sky-400 inline-flex items-center justify-center gap-1.5 hover:bg-sky-500/30 transition';
+      }
+    }
+
+    const task = timerState.taskId ? state.tasks.find((t) => t.id === timerState.taskId) : null;
+    if (taskLabel) {
+      taskLabel.textContent = task ? `Задача: ${task.title}` : 'Выберите задачу';
+    }
+
+    if (elapsedMin) {
+      const mins = Math.floor(timerState.elapsedMs / 60000);
+      elapsedMin.textContent = mins > 0 ? `Эквивалент: ${formatTimeSpent(mins)} к задаче` : '';
+    }
+  }
+
+  function openTimerWidget() {
+    document.getElementById('timer-widget').classList.remove('hidden');
+    updateTimerUI();
+  }
+
+  function closeTimerWidget() {
+    if (timerState.running) {
+      if (!confirm('Таймер запущен. Остановить и сохранить время?')) return;
+      stopTimer();
+    }
+    document.getElementById('timer-widget').classList.add('hidden');
+  }
+
+  function startTimer(taskId) {
+    if (timerState.running) return;
+
+    timerState.taskId = taskId || state.selectedTaskId || null;
+    timerState.startTime = Date.now();
+    timerState.elapsedMs = 0;
+    timerState.running = true;
+
+    // Скрываем пикер задач при запуске
+    const picker = document.getElementById('timer-task-picker');
+    if (picker) picker.classList.add('hidden');
+
+    timerState.intervalId = setInterval(() => {
+      timerState.elapsedMs = Date.now() - timerState.startTime;
+      updateTimerUI();
+    }, 1000);
+
+    updateTimerUI();
+
+    // Если таймер запущен из хедера без выбора задачи — показываем пикер
+    if (!timerState.taskId) {
+      renderTimerTaskPicker();
+      const picker = document.getElementById('timer-task-picker');
+      if (picker) picker.classList.remove('hidden');
+    }
+  }
+
+  async function stopTimer() {
+    if (!timerState.running) return;
+
+    clearInterval(timerState.intervalId);
+    timerState.elapsedMs = Date.now() - timerState.startTime;
+    timerState.running = false;
+
+    if (timerState.elapsedMs < 500) {
+      // Слишком короткий таймер — не сохраняем
+      timerState.elapsedMs = 0;
+      updateTimerUI();
+      return;
+    }
+
+    const mins = Math.ceil(timerState.elapsedMs / 60000); // округляем до целых минут
+
+    if (timerState.taskId) {
+      const task = state.tasks.find((t) => t.id === timerState.taskId);
+      if (task) {
+        await patchTaskOptimistic(timerState.taskId, {
+          time_spent: (task.time_spent || 0) + mins
+        });
+        NOTIFY.showToast('Время сохранено', `${formatTimeSpent(mins)} добавлено к "${task.title}"`);
+      }
+    } else {
+      NOTIFY.showToast('Время не сохранено', 'Не выбрана задача для трекинга');
+    }
+
+    // Сбрасываем
+    timerState.elapsedMs = 0;
+    timerState.taskId = null;
+    updateTimerUI();
+    renderWorkspace(); // обновить бейджи time_spent в списке
+  }
+
+  function resetTimer() {
+    if (timerState.running) {
+      stopTimer();
+    }
+    timerState.elapsedMs = 0;
+    timerState.taskId = null;
+    updateTimerUI();
+  }
+
+  function renderTimerTaskPicker() {
+    const container = document.getElementById('timer-task-list');
+    if (!container) return;
+
+    // Показываем активные задачи без даты или с текущей датой
+    const today = getTodayStr();
+    const relevantTasks = state.tasks
+      .filter((t) => !t.parent_id && t.status === 'active')
+      .slice(0, 30);
+
+    container.innerHTML = relevantTasks.map((t) => `
+      <button type="button" onclick="window.tf.startTimer('${t.id}')"
+        class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-xs tf-text-sec hover:tf-text tf-card-hover transition truncate">
+        <span class="truncate">${escapeHtml(t.title)}</span>
+        ${t.time_spent > 0 ? `<span class="shrink-0 text-[10px] tf-text-muted">${formatTimeSpent(t.time_spent)}</span>` : ''}
+      </button>
+    `).join('');
+  }
+
   // === ПИКЕР ИКОНОК ПРОЕКТА ===
   function initProjectModalPickers() {
     const picker = document.getElementById('project-icon-picker');
@@ -1990,6 +2160,10 @@
       STORE.dismissHint(key);
       state.forceShowHint = false;
       renderWorkspace();
+    },
+    startTimer(taskId) {
+      if (taskId) timerState.taskId = taskId;
+      startTimer();
     },
     runCmd(idx) {
       closeCommandPalette();
@@ -2569,6 +2743,48 @@
     document.getElementById('pomo-widget').classList.remove('hidden');
     setPomoMode('work');
     togglePomoRun();
+  });
+
+  // === ОБРАБОТЧИКИ ТАЙМЕРА (Time Tracking) ===
+  document.getElementById('timer-toggle-btn').addEventListener('click', () => {
+    if (timerState.running) {
+      // Если таймер уже запущен — показываем виджет
+      openTimerWidget();
+    } else {
+      // Если не запущен — показываем пикер задач
+      renderTimerTaskPicker();
+      const picker = document.getElementById('timer-task-picker');
+      if (picker) picker.classList.remove('hidden');
+      openTimerWidget();
+    }
+  });
+  document.getElementById('timer-close-btn').addEventListener('click', closeTimerWidget);
+  document.getElementById('timer-start-btn').addEventListener('click', () => {
+    if (timerState.running) {
+      stopTimer();
+    } else {
+      // Если пикер скрыт и задача не выбрана — используем selectedTaskId
+      if (!timerState.taskId) {
+        const picker = document.getElementById('timer-task-picker');
+        if (picker && !picker.classList.contains('hidden')) {
+          // Пикер показан, но задача не выбрана — не запускаем
+          return;
+        }
+      }
+      startTimer();
+    }
+  });
+  document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+  document.getElementById('detail-timer-btn').addEventListener('click', () => {
+    if (!state.selectedTaskId) {
+      NOTIFY.showToast('Сначала выберите задачу', 'Откройте карточку задачи для трекинга');
+      return;
+    }
+    timerState.taskId = state.selectedTaskId;
+    const picker = document.getElementById('timer-task-picker');
+    if (picker) picker.classList.add('hidden');
+    openTimerWidget();
+    startTimer();
   });
 
   document.getElementById('detail-dup-btn').addEventListener('click', async () => {
